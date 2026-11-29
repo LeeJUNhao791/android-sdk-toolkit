@@ -110,6 +110,44 @@ or device/JNI behavior. ZIP compression is limited to Stored/Deflated;
 other methods are invalid. See the [project check guide](skills/android-project-check/SKILL.md)
 for archive, native-entry, path and output boundaries.
 
+### Optional C/C++ source advisories (source preview)
+
+The published v0.12.0 archive does not include `--source-file`. Use the paired
+[PageGuard source preview](https://github.com/LeeJUNhao791/android-mcp-inspector/blob/main/docs/portable-preview.md)
+or this checkout with its sibling Skills. `source_hints.py` is the implementation;
+the CLI option is `--source-file` and its JSON field is `source_advisories`.
+
+```sh
+python -I -B skills/android-project-check/scripts/check_project.py "/path/to/project" --source-file app/src/main/cpp/pages.cpp --source-file app/src/main/cpp/pages.h --output-dir "/path/to/new-source-evidence"
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `project_root` | Required project root containing the supported AAR paths; a nested `demo/` may be the actual root |
+| `--expect-abi ABI` | Optional, repeatable; require the ABI in every AAR, including Java-only AARs |
+| `--source-file PATH` | Optional, repeatable; explicitly select a project-relative UTF-8 `.c/.cc/.cpp/.cxx/.h/.hpp` file using `/` separators |
+| `--output-dir PATH` | Optional new directory outside the project for `report.json` and bilingual `report.md`; stdout stays JSON |
+
+No recursive source search is performed. Limits are 100 requests, 1 MiB per
+file and 2000 hints. External/parent paths and symlinks/reparse points below
+the root are invalid. Omit `--source-file` to retain the baseline JSON schema.
+
+When selected, `source_advisories` adds `status` (`hints`, `no_hints`, `invalid`),
+`files` (relative `source` and byte `sha256`), `hints` (`source`, one-based `line`,
+`rule`) and `errors`. `page_size_definition` flags explicit PAGE_SIZE/PAGESIZE
+definitions or const declarations equal to 4096/0x1000. `page_alignment_literal`
+flags literal division/modulo by 4096 or masking by ~4095 in a same-line
+statement with a page/alignment identifier. Ordinary buffers, unrelated
+literals, comments and ordinary quoted strings are ignored; source text is not returned.
+
+Hints leave the AAR `pass`/`fail`/`no_matches` result and exit code unchanged.
+Invalid source input makes the overall result `invalid` (exit 2), retaining AAR
+results. `no_hints` does not prove safe source. These narrow lexical heuristics
+can miss or misread aliases, multiline expressions, raw strings and semantics.
+They do not prove a defect or 16 KB runtime compatibility and generate no patch.
+Closed AARs require supplier remediation using the reported hashes. See the
+[source advisory contract](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision).
+
 ## JNI load diagnosis
 
 Give the checker the final APK, the app's selected ABI, and a log from the
@@ -493,13 +531,6 @@ python -B -m unittest discover -s tests -v
 ## License
 
 [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
-
-Source prototype after v0.12.0: the published v0.12.0 archive does not include
-`--source-file`. Optional source review: repeat `--source-file app/src/main/cpp/pages.cpp` to
-include bounded, project-relative C/C++ page-size advisory hints and source
-SHA-256. These lexical hints do not change AAR pass/fail/no_matches and do not
-prove a defect, safe source or runtime compatibility. No patches are generated.
-See the [source advisory contract](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision).
 
 For a paired source preview with Android MCP Inspector, exact MCP dependency
 pins and bilingual setup without an Android SDK, see the

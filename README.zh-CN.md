@@ -146,6 +146,41 @@ Manifest 只检查存在且可读取；AAR ZIP 布局不能证明 APK ZIP 对齐
 [目录检查说明](skills/android-project-check/SKILL.md) 列出归档、原生库、路径
 和输出边界。
 
+### 可选 C/C++ 源码提示（源码预览）
+
+已发布的 v0.12.0 归档不含 `--source-file`。请使用配套
+[PageGuard 源码预览包](https://github.com/LeeJUNhao791/android-mcp-inspector/blob/main/docs/portable-preview.zh-CN.md)
+或保留同级 Skills 的当前源码。`source_hints.py` 是实现文件；实际 CLI 参数为
+`--source-file`，JSON 字段为 `source_advisories`。
+
+```sh
+python -I -B skills/android-project-check/scripts/check_project.py "/path/to/project" --source-file app/src/main/cpp/pages.cpp --source-file app/src/main/cpp/pages.h --output-dir "/path/to/new-source-evidence"
+```
+
+| 参数 | 含义 |
+| --- | --- |
+| `project_root` | 必填，包含受支持 AAR 路径的项目根目录；实际根目录可能是仓库中的 `demo/` |
+| `--expect-abi ABI` | 可选且可重复，要求每个 AAR 都包含该 ABI，包括纯 Java AAR |
+| `--source-file PATH` | 可选且可重复，明确选择项目内 UTF-8 `.c/.cc/.cpp/.cxx/.h/.hpp` 文件，使用 `/` 分隔的相对路径 |
+| `--output-dir PATH` | 可选，项目外尚不存在的目录，保存 `report.json` 和双语 `report.md`；标准输出仍是 JSON |
+
+不递归搜索源码。限制为 100 个请求、每文件 1 MiB、总计 2000 条提示。
+外部路径、父目录路径及项目根目录以下的符号链接/重解析点无效。
+省略 `--source-file` 时保持原有 JSON 格式。
+
+指定源码后，`source_advisories` 包含 `status`（`hints`、`no_hints`、`invalid`）、
+`files`（相对 `source` 和字节 `sha256`）、`hints`（`source`、从 1 开始的 `line`、
+`rule`）及 `errors`。`page_size_definition` 提示明确等于 4096/0x1000 的
+PAGE_SIZE/PAGESIZE 定义或 const 声明；`page_alignment_literal` 提示同一行语句中
+带有 page/alignment 标识符的除以 4096、对 4096 取模或与 ~4095 掩码操作。
+普通缓冲区、无关常量、注释及普通字符串不产生提示；结果不返回源码正文。
+
+提示不改变 AAR 的 `pass`/`fail`/`no_matches` 结果及退出码。源码输入无效时，
+整体为 `invalid`（退出码 2），并保留 AAR 结果。`no_hints` 不证明源码安全。
+这些有限词法规则可能漏报或误判别名、多行表达式、原始字符串和程序语义；
+不证明缺陷或 16 KB 运行兼容性，不生成补丁。闭源 AAR 应根据摘要要求供应商整改。
+完整范围见[源码提示约定](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。
+
 ## 其他交付工具
 
 | 场景 | 用法 |
@@ -159,9 +194,3 @@ Manifest 只检查存在且可读取；AAR ZIP 布局不能证明 APK ZIP 对齐
 ## 许可证
 
 [贡献指南](CONTRIBUTING.md) · [MIT](LICENSE)
-
-以下为 v0.12.0 之后的源码原型；已发布的 v0.12.0 归档尚不含 `--source-file`。
-可选源码复核：重复指定 `--source-file app/src/main/cpp/pages.cpp`，可添加有限范围的
-项目内 C/C++ 页大小提示及源码 SHA-256。词法提示不改变 AAR 的通过、失败或无匹配结果，
-也不证明缺陷、源码安全或运行兼容性；不生成补丁。范围和限制见
-[源码提示约定](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。

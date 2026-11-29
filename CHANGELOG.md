@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add optional, explicitly selected C/C++ page-size advisories (`source_hints.py`, CLI `--source-file`, JSON `source_advisories`) with file hashes and line/rule evidence. Hints do not change AAR results; invalid source input returns `invalid`. No patching or runtime proof is provided. [#20](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/20)
 - Link the bilingual paired PageGuard source preview with pinned MCP setup and source/hash manifests; scanner and source advisory behavior is unchanged.
 
 ## [0.12.0] - 2026-11-27
