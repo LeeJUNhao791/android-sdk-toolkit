@@ -148,6 +148,14 @@ They do not prove a defect or 16 KB runtime compatibility and generate no patch.
 Closed AARs require supplier remediation using the reported hashes. See the
 [source advisory contract](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision).
 
+### Review-only CMake patch prototype (source only)
+
+The separate [CMake patch prototype](docs/cmake-16kb-patch.md) can generate an
+auditable diff for one exact, explicit 4KB linker override in a deliberately
+small CMake file. It never edits the selected project. Review and apply only
+in a copy; neither generation nor `already_configured` proves compatibility.
+The AAR/source checker and desktop MCP tool remain separate.
+
 ## JNI load diagnosis
 
 Give the checker the final APK, the app's selected ABI, and a log from the

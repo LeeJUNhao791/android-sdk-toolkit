@@ -181,6 +181,13 @@ PAGE_SIZE/PAGESIZE 定义或 const 声明；`page_alignment_literal` 提示同�
 不证明缺陷或 16 KB 运行兼容性，不生成补丁。闭源 AAR 应根据摘要要求供应商整改。
 完整范围见[源码提示约定](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。
 
+### 仅供审阅的 CMake 补丁原型（仅源码）
+
+独立的 [CMake 补丁原型](docs/cmake-16kb-patch.zh-CN.md) 只处理极小 CMake
+文件中一个精确、显式的 4KB 链接覆盖，输出可审计差异，不修改所选项目。
+审阅后只在副本应用；生成成功或 `already_configured` 都不代表兼容性通过。
+原有 AAR/源码检查器和桌面 MCP 工具仍是独立功能。
+
 ## 其他交付工具
 
 | 场景 | 用法 |
