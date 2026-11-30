@@ -87,10 +87,14 @@ class CMakePatch(unittest.TestCase):
                 self.assertFalse(self.output.exists())
 
     def test_unicode_line_separators_are_not_cmake_command_boundaries(self):
-        for separator in ("\u0085", "\u2028", "\u2029", "\v", "\f"):
-            self.source.write_bytes(SOURCE.replace("\nproject", separator + "project").encode())
-            self.command(2)
-            self.assertFalse(self.output.exists())
+        for separator in ("\x1c", "\x1d", "\x1e", "\u0085", "\u2028", "\u2029", "\v", "\f"):
+            for index, value in enumerate((SOURCE.replace("test fixture only.", "test fixture only." + separator + "still a comment"),
+                                           SOURCE.replace("\nproject", separator + "project"))):
+                with self.subTest(separator=repr(separator), value=value):
+                    self.output = self.base / ("separator-" + str(ord(separator)) + "-" + str(index))
+                    self.source.write_bytes(value.encode())
+                    self.command(2)
+                    self.assertFalse(self.output.exists())
 
     def test_refuses_unsupported_encoding_newlines_and_source_limit(self):
         for value in (b"\xff", b"\xef\xbb\xbf" + SOURCE.encode(), SOURCE.replace("\n", "\r\n").encode(),

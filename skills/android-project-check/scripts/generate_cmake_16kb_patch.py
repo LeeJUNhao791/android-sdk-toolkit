@@ -45,7 +45,7 @@ def read_source(root, relative):
     if len(payload) > MAX_BYTES:
         raise ValueError("CMake input exceeds 64 KiB.")
     text = payload.decode("utf-8")
-    if (text.startswith("\ufeff") or any(char in text for char in "\r\0\v\f\u0085\u2028\u2029")
+    if (text.startswith("\ufeff") or any(char in text for char in "\r\0\v\f\x1c\x1d\x1e\u0085\u2028\u2029")
             or not text.endswith("\n")):
         raise ValueError("Only UTF-8 without BOM, LF newlines and a final newline is supported.")
     return payload, text
