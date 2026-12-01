@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- Add optional, explicitly selected C/C++ page-size advisories (`source_hints.py`, CLI `--source-file`, JSON `source_advisories`) with file hashes and line/rule evidence. Hints do not change AAR results; invalid source input returns `invalid`. No patching or runtime proof is provided. [#20](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/20)
-- Link the bilingual paired PageGuard source preview with pinned MCP setup and source/hash manifests; scanner and source advisory behavior is unchanged.
+## [0.13.0] - 2026-12-01
+
+- Add optional, explicitly selected C/C++ page-size advisories (`source_hints.py`, CLI `--source-file`, JSON `source_advisories`) with file hashes and line/rule evidence, and document both English and Simplified Chinese advisory boundaries. Hints do not change AAR results; invalid source input returns `invalid`. No patching or runtime proof is provided. [#20](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/20) [#22](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/22)
+- Link the bilingual paired PageGuard source preview with pinned MCP setup and source/hash manifests; scanner and source advisory behavior is unchanged. [#21](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/21)
+- Add the review-only CMake 16 KB patch prototype (`generate_cmake_16kb_patch.py`) to emit an auditable `repair.patch` and `report.json` for a single explicit 4 KB `target_link_options` override in a whitelisted `CMakeLists.txt`, without modifying the selected project, applying patches, or changing existing AAR/source checker behavior. [#23](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/23)
 
 ## [0.12.0] - 2026-11-27
 
@@ -30,6 +33,7 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
+[0.13.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.9.0...v0.10.0
