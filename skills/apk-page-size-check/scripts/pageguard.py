@@ -210,7 +210,10 @@ def load_sources(path):
             or not isinstance(mapping["project_root"], str) or not isinstance(mapping["libraries"], list)):
         raise ValueError("Expected project_root and libraries in source map.")
     root = (path.parent / mapping["project_root"]).absolute()
+    if ".." in root.parts:
+        raise ValueError("Source root paths must not contain parent segments.")
     _CMAKE["reject_links"](root)
+    root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Source root must be a directory.")
     records = {}
@@ -328,6 +331,7 @@ def main(argv=None):
         inputs = [args.archive, *artifacts, *filter(None, [args.aar_manifest, args.source_map])]
         if output.exists() or output.is_symlink() or any(output == item.absolute() for item in inputs):
             raise ValueError("Choose a new output directory; existing paths are preserved.")
+        output = output.resolve()
         if source_root is not None and within(output, source_root):
             raise ValueError("Output must be outside the source project.")
         report, patch_texts = analyze(args.archive, artifacts, source_root, records)

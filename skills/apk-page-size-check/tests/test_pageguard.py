@@ -169,6 +169,28 @@ class PageGuard(unittest.TestCase):
         self.run_cli("--source-map", mapping, code=2, output=project / "preview")
         self.assertFalse((project / "preview").exists())
 
+    def test_source_root_parent_alias_cannot_bypass_output_boundary(self):
+        mapping, project = self.source_map()
+        (project / "alias").mkdir()
+        content = json.loads(mapping.read_text())
+        content["project_root"] = str(project / "alias" / "..")
+        mapping.write_text(json.dumps(content))
+        report, _ = self.run_cli("--source-map", mapping, code=2, output=project / "review-output")
+        self.assertEqual(report["status"], "invalid")
+        self.assertFalse((project / "review-output").exists())
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows short-path aliases only")
+    def test_windows_short_output_alias_cannot_enter_source_tree(self):
+        import ctypes
+        mapping, project = self.source_map()
+        buffer = ctypes.create_unicode_buffer(32768)
+        size = ctypes.windll.kernel32.GetShortPathNameW(str(project), buffer, len(buffer))
+        alias = Path(buffer.value)
+        if not size or alias == project:
+            self.skipTest("Volume has no distinct short-path alias")
+        self.run_cli("--source-map", mapping, code=2, output=alias / "short-review")
+        self.assertFalse((project / "short-review").exists())
+
     def test_bounded_archive_and_json_inputs(self):
         module = runpy.run_path(str(SCRIPT))
         module["validate_archive"].__globals__["MAX_ARCHIVE_BYTES"] = 10
