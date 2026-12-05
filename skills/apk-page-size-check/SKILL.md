@@ -52,3 +52,5 @@ native alignment in the supplied APK. Assess GNU_RELRO layout separately and
 verify installation and JNI execution on a device or emulator where
 `adb shell getconf PAGE_SIZE` returns `16384`.
 See [Android's 16 KB page size guide](https://developer.android.com/guide/practices/page-sizes).
+
+For an additive APK/AAB direct-byte attribution report and optional source-linked repair previews, use [PageGuard](../../docs/pageguard.md). Treat `declared_local_build` as supplied evidence with checked hashes, not authenticated compiler provenance. Existing commands above keep their contracts.
