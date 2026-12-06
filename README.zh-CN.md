@@ -13,6 +13,8 @@ Toolkit 目录及其同级 Skills。静态 AAR/源码结果不证明最终 APK �
 
 用于交付和集成 Android SDK 的命令行工具。可以检查 APK 的 16 KB 对齐、从已解析的 AAR 中查找出问题的原生库、验证 AAR 交付约定，以及诊断 JNI 加载问题。脚本也可以作为 [Agent Skills](skills) 使用。
 
+当前 **v0.14.0 源码候选版**增加只读的 PageGuard APK/AAB 归因与修复预览，尚未正式发布。原有检查器和 Action 约定保持不变。
+
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
 2026-11-26 对真实 MediaPipe 调试 APK 执行后，将实际输出制作成静态可视化。安装和 JNI 运行需单独验证。[复现命令与输入哈希](docs/assets/demo.md)。
@@ -188,6 +190,64 @@ PAGE_SIZE/PAGESIZE 定义或 const 声明；`page_alignment_literal` 提示同�
 审阅后只在副本应用；生成成功或 `already_configured` 都不代表兼容性通过。
 原有 AAR/源码检查器和桌面 MCP 工具仍是独立功能。
 
+## PageGuard：APK/AAB 归因与修复预览
+
+使用 Python 3.8+ 标准库运行独立入口。它读取 APK/AAB 中实际的原生库字节，只在明确提供的 AAR 候选中匹配，不搜索 Gradle 缓存或自动构建。
+
+```sh
+python -I -B skills/apk-page-size-check/scripts/pageguard.py app.apk --aar candidate.aar --aar-manifest resolved-aars.json --output-dir /existing-parent/new-preview
+python -I -B skills/apk-page-size-check/scripts/pageguard.py app.aab --aar candidate.aar --source-map sources.json --output-dir /existing-parent/another-preview
+```
+
+`--aar` 可重复；`--aar-manifest` 和 `--source-map` 均可省略。输出必须是已有父目录下的新目录，并位于所选源码项目之外。生成 `report.json`、`report.md` 及零个或多个 `cmake-NNN.patch`。输入无效时标准输出仍返回 JSON，但可能不创建输出目录；写入失败可能留下部分证据，请换新目录重试。
+
+| 总体状态 | 退出码 | 含义 |
+| --- | --- | --- |
+| `pass` | `0` | 适用的静态对齐检查通过 |
+| `fail` | `1` | 存在对齐失败 |
+| `invalid` | `2` | 输入或输出无效，查看 `error` |
+| `not_applicable` | `3` | 无适用的 64 位库且无 APK ZIP 对齐失败，不代表 16 KB 运行兼容 |
+
+标准输出与 `report.json` 使用 `schema_version: 1`、`tool: "pageguard"`，并给出输入整包 SHA-256、每个 SO 的 SHA-256、`origin`、`remediation`、`supplier_actions`、`patches` 和 `boundaries`。AAB 的 ZIP 状态为 `not_checked_aab`，不能替代最终 APK 检查。
+
+### 根据已有证据选择处理方式
+
+| 场景 | 报告与下一步 |
+| --- | --- |
+| APK 内 SO 与一个 AAR 的同 ABI、同文件名及 SHA-256 相同 | `origin.status: single_candidate`；匹配仅限提供的候选，没有依赖证据时 `source_kind` 仍为 `unknown` |
+| 多个 AAR 的字节相同或依赖声明冲突 | `ambiguous`，保留候选，补充实际依赖证据 |
+| 无匹配，或 Gradle 剥离符号后字节改变 | `unknown`；PageGuard 不推断变换链，原检查器的同构建剥离链仍使用 `check_apk.py --native-provenance` |
+| 预编译 AAR 的 ELF 对齐失败 | `supplier_upgrade` 或 `needs_evidence`；建议绑定具体 AAR/SO 摘要，交由供应商升级或重编译 |
+| 仅 APK ZIP 对齐失败 | `packaging`，检查应用打包；不能归为供应商 ELF 修复 |
+| 明确声明的本地构建映射通过全部检查 | 可为 `rebuild_owned_source`，对受支持的 CMake 目标生成供审阅的补丁；先在副本应用，再构建复查 |
+
+ELF 与 ZIP 失败可能同时存在；查看 `packaging_required`。唯一候选不证明它是原工程依赖图中的唯一来源，也不证明供应商身份。
+
+### Maven、UTS 与源码映射
+
+`--aar-manifest` 接受原 Gradle 导出格式，例如：
+
+```json
+{
+  "consumer_configuration": ":app:debugRuntimeClasspath",
+  "artifacts": [{"coordinate": "example:sdk:1.0", "path": "sdk-1.0.aar"}]
+}
+```
+
+路径可为绝对路径或相对清单路径，但不能含父目录段。Maven 坐标只读取清单声明，不从文件名猜测。记录清单 SHA-256 与 configuration 只能确认所提供的字节，不认证清单真实性或它与实际应用构建的关系。
+
+UTS 条目可使用 `uts_module` 及 `path`，替代 `coordinate`。模块须有可读且含 `id` 的 `package.json`，AAR 须实际位于该模块的 `utssdk/app-android/libs` 内；这证明所检查的打包位置，不证明原始作者。
+
+`--source-map` 需要 `project_root` 和 `libraries`，每条指定归档 `entry`、`cmake_file`、`target`、`cmake_sha256` 与 `built_library`。构建输出必须在项目内、命名为 `lib<target>.so`，且字节与归档条目相同；CMake 摘要、显式 SHARED 目标及每个源码路径也必须通过检查。缺失源码、过期摘要、字节不符、不支持的 CMake 或冲突证据均产生 `needs_evidence`，不生成补丁。仅发现 CMake 文件不能判断为自研。
+
+源码映射是用户声明，并非编译来源或所有权认证。补丁记录修改前与预期修改后的 SHA-256，已配置的目标不生成补丁。完整格式见 [PageGuard 约定](docs/pageguard.md) 和 [CMake 补丁范围](docs/cmake-16kb-patch.zh-CN.md)。
+
+### 输入限制与验收边界
+
+输入只读且不解压。拒绝不安全或重复 ZIP 路径、原生条目 CRC 错误、不支持的压缩或加密、符号链接及重解析点。限制为每归档 512 MiB、每条目 128 MiB、声明解压总量 1 GiB、100,000 个 ZIP 条目、100 个候选 AAR/清单记录、每个 JSON 1 MiB，以及 CMake 文件 64 KiB。源码、构建输出与 CMake 路径须位于声明的项目根目录内。
+
+工具不运行 bundletool，不应用补丁，不修改输入，不自动创建远程 issue。NDK r28+ 的默认 ELF 对齐与旧版的链接选项不能修复已有预编译 SO 字节；闭源库仍需供应商提供合适制品。ELF LOAD、GNU_RELRO、APK ZIP、AAB 转最终 APK、安装和 16 KB 设备运行须分别验收。`boundaries` 明确将 `final_apk_verified`、`aab_to_apk_verified`、`relro_verified`、`device_verified`、`inputs_modified` 和 `issues_created` 设为 `false`。静态通过不承诺商店验收或设备运行兼容。
+
 ## 其他交付工具
 
 | 场景 | 用法 |
@@ -202,4 +262,4 @@ PAGE_SIZE/PAGESIZE 定义或 const 声明；`page_alignment_literal` 提示同�
 
 [贡献指南](CONTRIBUTING.md) · [MIT](LICENSE)
 
-See [PageGuard attribution and repair previews / 归因与修复建议](docs/pageguard.md) for the additive APK/AAB candidate-byte report and review-only CMake patches.
+PageGuard 的完整 JSON 与证据格式见[归因与修复预览说明](docs/pageguard.md)。
