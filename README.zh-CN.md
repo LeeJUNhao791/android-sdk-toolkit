@@ -201,3 +201,5 @@ PAGE_SIZE/PAGESIZE 定义或 const 声明；`page_alignment_literal` 提示同�
 ## 许可证
 
 [贡献指南](CONTRIBUTING.md) · [MIT](LICENSE)
+
+See [PageGuard attribution and repair previews / 归因与修复建议](docs/pageguard.md) for the additive APK/AAB candidate-byte report and review-only CMake patches.

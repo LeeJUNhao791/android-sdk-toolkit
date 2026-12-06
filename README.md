@@ -547,3 +547,5 @@ The ZIP records both source commits and per-file SHA-256; it is separate from
 published Toolkit releases. Keep the trusted Toolkit directory and its sibling
 Skills together. Static AAR/source results do not establish final APK packaging
 or runtime behavior on a 16 KB Android device.
+
+See [PageGuard attribution and repair previews / 归因与修复建议](docs/pageguard.md) for the additive APK/AAB candidate-byte report and review-only CMake patches.

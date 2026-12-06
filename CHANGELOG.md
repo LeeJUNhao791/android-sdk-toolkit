@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an independent read-only PageGuard APK/AAB attribution and repair-preview CLI, reusing the ELF/ZIP scanner and strict CMake patch prototype. Native and AAR hashes, supplied Maven/UTS evidence, ambiguous/unknown results and declared local build mappings remain explicit. Existing checker/Action contracts are unchanged.
+
 ## [0.13.0] - 2026-12-01
 
 - Add optional, explicitly selected C/C++ page-size advisories (`source_hints.py`, CLI `--source-file`, JSON `source_advisories`) with file hashes and line/rule evidence, and document both English and Simplified Chinese advisory boundaries. Hints do not change AAR results; invalid source input returns `invalid`. No patching or runtime proof is provided. [#20](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/20) [#22](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/22)
