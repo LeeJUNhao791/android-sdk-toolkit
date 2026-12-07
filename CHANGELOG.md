@@ -1,9 +1,9 @@
 # Changelog
 
-## [0.14.0] - Unreleased
+## [0.14.0] - 2026-12-07
 
 - Add an independent read-only PageGuard APK/AAB attribution and repair-preview CLI, reusing the ELF/ZIP scanner and strict CMake patch prototype. Native and AAR hashes, supplied Maven/UTS evidence, ambiguous/unknown results and declared local build mappings remain explicit. Existing checker/Action contracts are unchanged.
-- Document current PageGuard commands, report states, evidence-based remediation cases and input/runtime limits in the Chinese README; identify the unpublished source candidate in both READMEs.
+- Document current PageGuard commands, report states, evidence-based remediation cases and input/runtime limits in the Chinese README; identify the release in both READMEs.
 
 ## [0.13.0] - 2026-12-01
 
@@ -36,7 +36,7 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
-[0.14.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.13.0...main
+[0.14.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.10.0...v0.11.0
