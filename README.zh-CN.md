@@ -13,7 +13,7 @@ Toolkit 目录及其同级 Skills。静态 AAR/源码结果不证明最终 APK �
 
 用于交付和集成 Android SDK 的命令行工具。可以检查 APK 的 16 KB 对齐、从已解析的 AAR 中查找出问题的原生库、验证 AAR 交付约定，以及诊断 JNI 加载问题。脚本也可以作为 [Agent Skills](skills) 使用。
 
-当前 **v0.14.0 源码候选版**增加只读的 PageGuard APK/AAB 归因与修复预览，尚未正式发布。原有检查器和 Action 约定保持不变。
+**v0.14.0** 增加只读的 PageGuard APK/AAB 归因与修复预览。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
