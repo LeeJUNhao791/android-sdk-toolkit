@@ -1,0 +1,84 @@
+name: Official JNI callback adoption
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ndk-sample-adoption.yml'
+      - 'examples/ndk-sample-adoption/**'
+      - 'docs/ndk-sample-adoption.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adoption:
+    name: Build upstream JNI callback and retain static evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: android/ndk-samples
+          ref: abb0d8ef36a5ee1be5cebc67025678f42970c393
+          path: ndk-samples
+          persist-credentials: false
+          sparse-checkout: |
+            hello-jniCallback/app
+            base
+            build-logic
+            cmake
+            gradle
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install the unchanged upstream build requirements
+        run: |
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;4.1.0"
+      - name: Download and verify the published Toolkit v0.15.0
+        run: |
+          mkdir evidence toolkit-release
+          curl --fail --location --retry 3 --output evidence/toolkit-source.zip \
+            https://github.com/LeeJUNhao791/android-sdk-toolkit/releases/download/v0.15.0/android-sdk-toolkit-v0.15.0-source.zip
+          echo 'b37a66e7efc6f29bf104ed2f583e97091244ae3a8914e6bc3db2d855ec78a445  evidence/toolkit-source.zip' | sha256sum --check
+          unzip -q evidence/toolkit-source.zip -d toolkit-release
+          java -version 2> evidence/java-version.txt
+          "${ANDROID_HOME}/cmake/4.1.0/bin/cmake" --version > evidence/cmake-version.txt
+          cat "${ANDROID_HOME}/ndk/29.0.14206865/source.properties" > evidence/ndk-version.txt
+      - name: Build and inspect the original ABI defaults, then explicit standard deployment ABIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for profile in default standard; do
+            abi_args=()
+            if [[ "$profile" == standard ]]; then
+              abi_args=(-Pandroid.injected.build.abi=arm64-v8a,x86_64)
+            fi
+            (
+              cd ndk-samples
+              ./gradlew --no-daemon --configure-on-demand --console=plain --stacktrace \
+                "${abi_args[@]}" \
+                -I ../toolkit-release/skills/apk-page-size-check/examples/export-debug-native-provenance.init.gradle \
+                -PtoolkitProvenanceModule=:hello-jniCallback:app \
+                :hello-jniCallback:app:exportNativeProvenance
+            ) 2>&1 | tee "evidence/build-${profile}.log"
+            python -I -B examples/ndk-sample-adoption/check-built-sample.py \
+              ndk-samples toolkit-release "evidence/${profile}" --profile "$profile" \
+              | tee "evidence/check-${profile}.log"
+          done
+          git -C ndk-samples diff --exit-code HEAD
+      - name: Upload complete build logs, APKs and scanner JSON/Markdown
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: official-jni-callback-static-evidence
+          path: evidence/
+          if-no-files-found: error
