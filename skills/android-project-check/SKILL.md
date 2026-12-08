@@ -92,9 +92,29 @@ literal division/modulo by 4096 or masking by ~4095 in a same-line statement
 with a page/alignment identifier. Ordinary buffers, unrelated 4096 values,
 comments and ordinary quoted strings are ignored. No source text is returned.
 
+`page_shift_literal` adds right/left shifts by 12 (or 0xc, with integer
+suffixes) in a same-line statement with a page/alignment identifier.
+`page_api_alignment_literal` checks these specific argument positions:
+
+| API | Selected page-alignment argument |
+| --- | --- |
+| `mmap`, `mmap64` | Sixth argument (file offset); also the first argument (address) when the fourth contains `MAP_FIXED` or `MAP_FIXED_NOREPLACE` |
+| `mprotect`, `munmap`, `madvise`, `msync` | First argument (address) |
+
+The API rule looks for 4096/0x1000 tokens, the existing division/modulo/mask
+patterns, or 12-bit shifts in the selected argument. It reports the call's
+starting line, once per call. It balances parentheses across lines, including
+ordinary nested calls and casts; it does not evaluate the expression. An
+ordinary mapping/protection length of 4096 and a non-fixed mmap address hint
+do not trigger this rule. A fixed operand can still be valid in context;
+review the actual expression and runtime page size. See the
+[Android runtime guidance](https://developer.android.com/guide/practices/page-sizes#fix-code-and-resolve-runtime-issues)
+and [mmap argument contract](https://man7.org/linux/man-pages/man2/mmap.2.html).
+
 These are narrow lexical heuristics, not a C/C++ parser: aliases, multiline
-expressions, raw strings, macro expansion and program semantics may be missed
-or misinterpreted. `no_hints` does not prove safe source. Hints never change the
+non-API expressions, raw strings, macro expansion, function binding, templates,
+braced/subscript commas and program semantics may be missed or misinterpreted.
+`no_hints` does not prove safe source. Hints never change the
 AAR pass/fail/no_matches result; invalid source input makes the overall result
 invalid. Without this option the existing JSON schema is unchanged.
 
@@ -102,3 +122,11 @@ A hint is advisory evidence for human review, not proof of a defect or 16 KB
 runtime compatibility. No patch is generated or applied: correct replacements
 require source ownership and program context. Closed AARs require supplier
 remediation using the artifact/native hashes; this command cannot repair them.
+
+Source hashes identify the selected input bytes; they do not attribute a source
+file to an AAR or native library. Omitted source selection means not scanned,
+not `no_hints`. Reuse the separate [PageGuard report](../../docs/pageguard.md)
+for native hashes, ABI, supplied dependency evidence and declared local-build
+source hashes. Its `unknown`/`ambiguous` states remain evidence gaps. Neither
+source hints nor a precompiled `.a` establish final `.so` PT_LOAD alignment,
+APK packaging or device behavior.

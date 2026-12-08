@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.15.0] - 2026-12-08
+
+- Extend the existing optional source advisories with page-context 12-bit shifts and fixed 4 KB operands in selected mmap/mmap64, mprotect, munmap, madvise and msync page-alignment arguments. Common multiline calls and casts are supported; ordinary lengths, buffers, protocol shifts, comments and quoted strings remain counterexamples. Existing AAR results, exit codes and source report fields are unchanged; hints remain lexical review evidence, not runtime proof or automatic repairs.
+
 ## [0.14.0] - 2026-12-07
 
 - Add an independent read-only PageGuard APK/AAB attribution and repair-preview CLI, reusing the ELF/ZIP scanner and strict CMake patch prototype. Native and AAR hashes, supplied Maven/UTS evidence, ambiguous/unknown results and declared local build mappings remain explicit. Existing checker/Action contracts are unchanged.
@@ -36,6 +40,7 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
+[0.15.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.11.0...v0.12.0

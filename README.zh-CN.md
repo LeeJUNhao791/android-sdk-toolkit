@@ -13,7 +13,7 @@ Toolkit 目录及其同级 Skills。静态 AAR/源码结果不证明最终 APK �
 
 用于交付和集成 Android SDK 的命令行工具。可以检查 APK 的 16 KB 对齐、从已解析的 AAR 中查找出问题的原生库、验证 AAR 交付约定，以及诊断 JNI 加载问题。脚本也可以作为 [Agent Skills](skills) 使用。
 
-**v0.14.0** 增加只读的 PageGuard APK/AAB 归因与修复预览。原有检查器和 Action 约定保持不变。
+**v0.15.0** 扩展可选的 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)，新增页面移位与指定内存 API 参数的人工复核提示。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
@@ -177,11 +177,20 @@ PAGE_SIZE/PAGESIZE 定义或 const 声明；`page_alignment_literal` 提示同�
 带有 page/alignment 标识符的除以 4096、对 4096 取模或与 ~4095 掩码操作。
 普通缓冲区、无关常量、注释及普通字符串不产生提示；结果不返回源码正文。
 
+`page_shift_literal` 新增带 page/alignment 上下文的 `>> 12`、`<< 12` 提示。
+`page_api_alignment_literal` 检查 mmap/mmap64 文件偏移、固定映射地址以及
+mprotect/munmap/madvise/msync 地址中的固定 4 KB 运算数。
+支持常见多行调用和嵌套括号；不检查普通 4096 字节长度或非固定 mmap 地址建议值。
+API 提示标记调用开始行；具体参数位置与词法边界见下方源码提示约定。
+
 提示不改变 AAR 的 `pass`/`fail`/`no_matches` 结果及退出码。源码输入无效时，
 整体为 `invalid`（退出码 2），并保留 AAR 结果。`no_hints` 不证明源码安全。
-这些有限词法规则可能漏报或误判别名、多行表达式、原始字符串和程序语义；
+这些有限词法规则可能漏报或误判别名、多行非 API 表达式、原始字符串、复杂 C++
+语法、函数绑定和程序语义；
 不证明缺陷或 16 KB 运行兼容性，不生成补丁。闭源 AAR 应根据摘要要求供应商整改。
 完整范围见[源码提示约定](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。
+所选源码摘要不能证明源码与原生库的归属关系。原生库摘要、ABI、依赖和声明式本地
+构建证据复用 [PageGuard 归因报告](docs/pageguard.md)；unknown/ambiguous 仍表示证据缺口。
 
 ### 仅供审阅的 CMake 补丁原型（仅源码）
 

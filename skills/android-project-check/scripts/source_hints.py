@@ -17,6 +17,64 @@ DEFINITION = re.compile(r"(?:#\s*define\s+(?:PAGE_SIZE|PAGESIZE)\s+\(?\s*" + SIZ
                         + r"|\b(?:const|constexpr)\b[^;=\n]*\b(?:PAGE_SIZE|PAGESIZE)\s*=\s*\(?\s*" + SIZE + r")", re.I)
 CONTEXT = re.compile(r"\b\w*(?:page|align)\w*\b", re.I)
 ALIGNMENT = re.compile(r"(?:[/%]\s*" + SIZE + r"|&\s*~\s*\(?\s*(?:4095|0xfff)(?:[uUlL]*)(?![\w.]))", re.I)
+SHIFT = re.compile(r"(?:>>|<<)\s*(?:12|0xc)(?:[uUlL]*)(?![\w.])", re.I)
+API_CALL = re.compile(r"\b(mmap(?:64)?|mprotect|munmap|madvise|msync)\s*\(")
+API_LITERAL = re.compile(r"(?<![\w.])" + SIZE + "|" + ALIGNMENT.pattern + "|" + SHIFT.pattern, re.I)
+FIXED_MAP = re.compile(r"\bMAP_FIXED(?:_NOREPLACE)?\b")
+API_ARITY = {"mprotect": 3, "munmap": 2, "madvise": 3, "msync": 3}
+
+
+def api_hints(code):
+    consumed, previous, number = 0, 0, 1
+    for call in API_CALL.finditer(code):
+        if call.start() < consumed:
+            continue
+        number += code.count("\n", previous, call.start())
+        previous = call.start()
+        start, depth, arguments = call.end(), 1, []
+        end = len(code) - 1
+        # shortcut: balance parentheses only; complex C++ expressions need semantic analysis.
+        for end in range(start, len(code)):
+            char = code[end]
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+                if depth == 0:
+                    arguments.append(code[start:end])
+                    break
+            elif char == "," and depth == 1:
+                arguments.append(code[start:end])
+                start = end + 1
+            elif char == ";":
+                break
+        consumed = end + 1
+        if depth:
+            continue
+        api = call.group(1)
+        selected = []
+        if api in {"mmap", "mmap64"} and len(arguments) == 6:
+            selected.append(arguments[5])
+            if FIXED_MAP.search(arguments[3]):
+                selected.append(arguments[0])
+        elif len(arguments) == API_ARITY.get(api):
+            selected.append(arguments[0])
+        if any(API_LITERAL.search(argument) for argument in selected):
+            yield number, "page_api_alignment_literal"
+
+
+def find_hints(code):
+    for number, line in enumerate(code.splitlines(), 1):
+        for statement in line.split(";"):
+            rule = "page_size_definition" if DEFINITION.search(statement) else None
+            if rule is None and CONTEXT.search(statement):
+                if ALIGNMENT.search(statement):
+                    rule = "page_alignment_literal"
+                elif SHIFT.search(statement):
+                    rule = "page_shift_literal"
+            if rule:
+                yield number, rule
+    yield from api_hints(code)
 
 
 def scan_sources(root, paths):
@@ -44,18 +102,14 @@ def scan_sources(root, paths):
             if len(payload) > MAX_BYTES:
                 raise ValueError("Source file exceeds 1 MiB.")
             report["files"].append({"source": relative, "sha256": hashlib.sha256(payload).hexdigest()})
-            text = payload.decode("utf-8")
+            text = payload.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
             code = IGNORED.sub(lambda match: re.sub(r"[^\n]", " ", match.group()), text)
-            for number, line in enumerate(code.splitlines(), 1):
-                for statement in line.split(";"):
-                    rule = "page_size_definition" if DEFINITION.search(statement) else None
-                    if rule is None and CONTEXT.search(statement) and ALIGNMENT.search(statement):
-                        rule = "page_alignment_literal"
-                    if rule:
-                        if len(report["hints"]) >= MAX_HINTS:
-                            raise ValueError("Source hints exceed the 2000-result limit; select fewer files.")
-                        report["hints"].append({"source": relative, "line": number, "rule": rule})
+            for number, rule in find_hints(code):
+                if len(report["hints"]) >= MAX_HINTS:
+                    raise ValueError("Source hints exceed the 2000-result limit; select fewer files.")
+                report["hints"].append({"source": relative, "line": number, "rule": rule})
         except (OSError, ValueError, RuntimeError) as error:
             report["errors"].append({"source": relative, "error": str(error)})
+    report["hints"].sort(key=lambda hint: (hint["source"], hint["line"]))
     report["status"] = "invalid" if report["errors"] else "hints" if report["hints"] else "no_hints"
     return report

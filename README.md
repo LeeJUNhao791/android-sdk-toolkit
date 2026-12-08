@@ -8,7 +8,7 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.14.0** adds the read-only [PageGuard APK/AAB attribution and repair preview](docs/pageguard.md). Existing checker and Action contracts remain unchanged.
+**v0.15.0** adds page-context shift and memory-API argument hints to the optional [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
@@ -142,13 +142,25 @@ flags literal division/modulo by 4096 or masking by ~4095 in a same-line
 statement with a page/alignment identifier. Ordinary buffers, unrelated
 literals, comments and ordinary quoted strings are ignored; source text is not returned.
 
+`page_shift_literal` adds page/alignment-context `>> 12` and `<< 12` hints.
+`page_api_alignment_literal` checks fixed 4 KB operands in mmap/mmap64 file
+offsets, fixed-map addresses, and mprotect/munmap/madvise/msync addresses.
+Common multiline calls and nested parentheses are supported; ordinary 4096-byte
+lengths and non-fixed mmap address hints are not selected. API hints point to
+the call's starting line. See the source advisory contract below for exact
+argument positions and lexical limits.
+
 Hints leave the AAR `pass`/`fail`/`no_matches` result and exit code unchanged.
 Invalid source input makes the overall result `invalid` (exit 2), retaining AAR
 results. `no_hints` does not prove safe source. These narrow lexical heuristics
-can miss or misread aliases, multiline expressions, raw strings and semantics.
+can miss or misread aliases, multiline non-API expressions, raw strings,
+complex C++ syntax, function binding and semantics.
 They do not prove a defect or 16 KB runtime compatibility and generate no patch.
 Closed AARs require supplier remediation using the reported hashes. See the
 [source advisory contract](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision).
+Selected source hashes do not establish source-to-library attribution. Reuse
+the [PageGuard attribution report](docs/pageguard.md) for native/ABI/dependency
+and declared local-build evidence; unknown or ambiguous associations remain gaps.
 
 ### Review-only CMake patch prototype (source only)
 
