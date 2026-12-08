@@ -52,7 +52,7 @@ class GithubAction(unittest.TestCase):
         self.assertEqual(result.returncode, expected_exit, result.stderr or result.stdout)
         outputs = dict(line.split("=", 1) for line in self.output.read_text(encoding="utf-8").splitlines())
         report_path = Path(outputs["report"])
-        self.assertTrue(report_path.is_relative_to(self.runner))
+        self.assertTrue(report_path == self.runner or self.runner in report_path.parents)
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(report["status"], outputs["status"])
         return outputs, report, self.summary.read_text(encoding="utf-8")
