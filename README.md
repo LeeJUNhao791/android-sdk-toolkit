@@ -8,7 +8,7 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.14.0** adds the read-only [PageGuard APK/AAB attribution and repair preview](docs/pageguard.md). Existing checker and Action contracts remain unchanged.
+**v0.15.0** adds page-context shift and memory-API argument hints to the optional [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
