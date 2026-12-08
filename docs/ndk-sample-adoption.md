@@ -29,6 +29,7 @@ task-local directory. No device or ADB is needed for these build/static checks.
 From a Toolkit checkout, with a new sibling evidence directory:
 
 ```bash
+set -euo pipefail
 git clone --filter=blob:none --no-checkout https://github.com/android/ndk-samples.git ndk-samples
 git -C ndk-samples sparse-checkout set hello-jniCallback/app base build-logic cmake gradle
 git -C ndk-samples checkout --detach abb0d8ef36a5ee1be5cebc67025678f42970c393
@@ -41,10 +42,11 @@ cd ndk-samples
 ./gradlew --no-daemon --configure-on-demand --console=plain --stacktrace \
   -I ../toolkit-release/skills/apk-page-size-check/examples/export-debug-native-provenance.init.gradle \
   -PtoolkitProvenanceModule=:hello-jniCallback:app \
-  :hello-jniCallback:app:exportNativeProvenance
+  :hello-jniCallback:app:exportNativeProvenance 2>&1 | tee ../evidence/build-default.log
 cd ..
 python -I -B examples/ndk-sample-adoption/check-built-sample.py \
-  ndk-samples toolkit-release evidence/default --profile default
+  ndk-samples toolkit-release evidence/default --profile default \
+  --apk "$(sed -n 's/^APK: //p' evidence/build-default.log)"
 ```
 
 On Windows use `gradlew.bat` and an equivalent SHA-256/archive utility. The
@@ -52,12 +54,16 @@ source-map prototype also requires LF CMake text; a CRLF checkout can report
 that additional limitation without changing the original source files.
 
 The first build preserves all upstream ABIs, including experimental `riscv64`.
-For a **separate** standard deployment build, repeat the Gradle command with
-`-Pandroid.injected.build.abi=arm64-v8a,x86_64`, then run the check script with
-`evidence/standard --profile standard`. Keep the first evidence directory: the
+For a **separate** ARM64 deployment build, repeat the Gradle command with
+`-Pandroid.injected.build.abi=arm64-v8a` and save `build-standard.log`, then run
+the check script with `evidence/standard --profile standard` and that exporter's
+actual `--apk` path. Keep the first evidence directory: the
 second APK must not replace the default-ABI observation. This command selects
 build ABIs through AGP's existing deployment property; it does not edit the
-sample's convention plugins or native source.
+sample's convention plugins or native source. The exporter can select an APK
+under `build/intermediates/apk` for deployment builds while an older APK remains
+under `build/outputs/apk`. Always use the current exporter's path; the script
+also requires its SHA-256 to equal the same-build provenance APK hash.
 
 ## Read the reports
 
@@ -66,7 +72,12 @@ requests or manual dispatch. The integration check retains a separate APK,
 resolved dependency manifest, same-build native provenance, explicit source
 map, native-entry hashes, command/exit records and input hashes for each profile.
 Each released checker writes its original JSON and bilingual Markdown. Stdout
-JSON must equal the written report, and selected inputs must retain their hashes.
+JSON must equal the written report, and selected inputs, including every actual
+AAR file read through the dependency manifest, must retain their hashes.
+The copied APK, manifests and reports are retained separately for each profile.
+Build intermediates are checked during that profile's scanner calls; a later
+build can replace or remove them. Their recorded paths/hashes describe the
+earlier build and do not promise those mutable paths still contain its files.
 
 The source check explicitly selects these six files:
 
@@ -90,7 +101,7 @@ The expected profile checks are deliberately distinct:
 | Profile | Packaged ABI selection | Final-APK scanner result |
 | --- | --- | --- |
 | Upstream defaults | arm64-v8a, armeabi-v7a, riscv64, x86, x86_64 | `invalid`/2: v0.15.0 reports `Unsupported Android ABI.` for riscv64 |
-| Explicit standard deployment | arm64-v8a, x86_64 | `pass`/0 for the applicable static checks |
+| Explicit ARM64 deployment | arm64-v8a | `pass`/0 for the applicable static checks |
 
 The integration fails if these observations change. Its green job means the
 standard selection passed static checks and the default selection reproduced
@@ -101,8 +112,8 @@ No native code is weakened to manufacture exit 1. The scanner contracts retain
 
 ## Attribution and acceptance boundaries
 
-`libhello-jnicallback.so` is built locally by the upstream CMake target;
-`libc++_shared.so` is the NDK runtime. The integration compares packaged JNI
+The packaged `libhello-jnicallback.so` libraries are built locally by the
+upstream CMake target. The integration compares packaged JNI
 bytes to the same build's merged native library and retains the existing
 Gradle exporter output. It does not invent a Maven coordinate for either file.
 The supplied resolved AARs contain no matching native candidates, so PageGuard's

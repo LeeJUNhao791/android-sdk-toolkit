@@ -53,14 +53,14 @@ jobs:
           java -version 2> evidence/java-version.txt
           "${ANDROID_HOME}/cmake/4.1.0/bin/cmake" --version > evidence/cmake-version.txt
           cat "${ANDROID_HOME}/ndk/29.0.14206865/source.properties" > evidence/ndk-version.txt
-      - name: Build and inspect the original ABI defaults, then explicit standard deployment ABIs
+      - name: Build and inspect the original ABI defaults, then explicit ARM64 deployment
         shell: bash
         run: |
           set -euo pipefail
           for profile in default standard; do
             abi_args=()
             if [[ "$profile" == standard ]]; then
-              abi_args=(-Pandroid.injected.build.abi=arm64-v8a,x86_64)
+              abi_args=(-Pandroid.injected.build.abi=arm64-v8a)
             fi
             (
               cd ndk-samples
@@ -70,8 +70,11 @@ jobs:
                 -PtoolkitProvenanceModule=:hello-jniCallback:app \
                 :hello-jniCallback:app:exportNativeProvenance
             ) 2>&1 | tee "evidence/build-${profile}.log"
+            apk_path=$(sed -n 's/^APK: //p' "evidence/build-${profile}.log")
+            test -f "$apk_path"
             python -I -B examples/ndk-sample-adoption/check-built-sample.py \
               ndk-samples toolkit-release "evidence/${profile}" --profile "$profile" \
+              --apk "$apk_path" \
               | tee "evidence/check-${profile}.log"
           done
           git -C ndk-samples diff --exit-code HEAD

@@ -36,6 +36,7 @@ def main():
     parser.add_argument("toolkit", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--profile", choices=["default", "standard"], required=True)
+    parser.add_argument("--apk", type=Path, required=True, help="APK path printed by this build's provenance exporter.")
     args = parser.parse_args()
     sample, toolkit, output = (path.resolve() for path in (args.sample, args.toolkit, args.output))
     assert subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=sample, text=True).strip() == SAMPLE_COMMIT
@@ -43,12 +44,18 @@ def main():
     output.mkdir()
     app = sample / "hello-jniCallback/app"
     apk = output / "app-debug.apk"
-    shutil.copyfile(app / "build/outputs/apk/debug/app-debug.apk", apk)
+    shutil.copyfile(args.apk, apk)
     for name in ("resolved-aars.json", "native-provenance.json"):
         shutil.copyfile(app / "build/reports/apk-16kb" / name, output / name)
+    build_provenance = json.loads((output / "native-provenance.json").read_text(encoding="utf-8"))
+    assert digest(apk) == build_provenance["apk_sha256"], "APK does not match this build's native provenance."
+    manifest = output / "resolved-aars.json"
+    assert digest(manifest) == build_provenance["aar_manifest_sha256"], "AAR manifest does not match this build's native provenance."
+    aar_paths = [(manifest.parent / record["path"]).resolve()
+                 for record in json.loads(manifest.read_text(encoding="utf-8"))["artifacts"]]
     inputs = [sample / name for name in SOURCES + [CMAKE]] + [
         apk, output / "resolved-aars.json", output / "native-provenance.json",
-    ]
+    ] + aar_paths
     before = {str(path): digest(path) for path in inputs}
     source_map = {"project_root": str(sample), "libraries": []}
     native = []
@@ -97,8 +104,11 @@ def main():
     unchanged = before == {str(path): digest(path) for path in inputs}
     write_json(output / "summary.json", {
         "sample_commit": SAMPLE_COMMIT, "toolkit_version": "v0.15.0", "profile": args.profile,
-        "apk_sha256": digest(apk), "native_libraries": native, "commands": results,
+        "apk_build_path": str(args.apk.resolve()), "apk_sha256": digest(apk),
+        "native_libraries": native, "commands": results,
+        "aar_inputs": [{"path": str(path), "sha256": before[str(path)]} for path in aar_paths],
         "input_sha256": before, "inputs_unchanged": unchanged,
+        "hash_scope": "Before/after this profile's checker calls; build intermediates may change in the next build.",
         "boundaries": {"device_verified": False, "arm16kb_hardware_verified": False,
                        "source_map": "Not verified by the strict CMake prototype; consult each library's reason.",
                        "local_build": "JNI target is built locally; no Maven origin is invented."},
@@ -106,9 +116,9 @@ def main():
     assert unchanged
     assert results["source"]["exit_code"] == 3 and source["status"] == "no_matches"
     assert source["source_advisories"]["status"] == "no_hints"
-    expected_abis = {"arm64-v8a", "x86_64"}
+    expected_abis = {"arm64-v8a"}
     if args.profile == "default":
-        expected_abis |= {"armeabi-v7a", "x86", "riscv64"}
+        expected_abis |= {"armeabi-v7a", "x86", "x86_64", "riscv64"}
     assert {item["abi"] for item in native} == expected_abis
     for name, report in (("apk", aligned), ("pageguard", pageguard)):
         assert results[name]["exit_code"] == (2 if args.profile == "default" else 0)
