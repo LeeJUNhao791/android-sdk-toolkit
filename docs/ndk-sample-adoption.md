@@ -49,9 +49,14 @@ python -I -B examples/ndk-sample-adoption/check-built-sample.py \
   --apk "$(sed -n 's/^APK: //p' evidence/build-default.log)"
 ```
 
-On Windows use `gradlew.bat` and an equivalent SHA-256/archive utility. The
-source-map prototype also requires LF CMake text; a CRLF checkout can report
-that additional limitation without changing the original source files.
+These are the Linux CI reproduction commands. On Windows the pinned convention
+plugin passes a backslash-containing `CMAKE_MODULE_PATH`; an observed CMake 4.1
+`try_compile` failed with `Invalid character escape '\m'` before JNI compilation.
+A supplementary local Windows build uses a task-local AGP `finalizeDsl` init
+to normalize only that existing argument to `/`, preserving upstream tracked
+source, tool versions and ABI defaults. That is a host-adapted build, rather
+than evidence of unadapted Windows support. The source-map prototype also
+requires LF CMake text; a CRLF checkout reports that additional limitation.
 
 The first build preserves all upstream ABIs, including experimental `riscv64`.
 For a **separate** ARM64 deployment build, repeat the Gradle command with
