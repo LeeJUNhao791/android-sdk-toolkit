@@ -69,6 +69,8 @@ def main():
                     "cmake_sha256": digest(sample / CMAKE), "built_library": built.relative_to(sample).as_posix(),
                 })
     write_json(output / "source-map.json", source_map)
+    inputs.append(output / "source-map.json")
+    before[str(output / "source-map.json")] = digest(output / "source-map.json")
     results = {}
 
     def run(name, script, extra):
