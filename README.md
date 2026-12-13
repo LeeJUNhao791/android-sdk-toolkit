@@ -552,7 +552,7 @@ python -B -m unittest discover -s tests -v
 
 ## License
 
-[Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
 For a paired source preview with Android MCP Inspector, exact MCP dependency
 pins and bilingual setup without an Android SDK, see the

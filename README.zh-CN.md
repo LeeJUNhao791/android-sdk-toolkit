@@ -269,6 +269,6 @@ UTS 条目可使用 `uts_module` 及 `path`，替代 `coordinate`。模块须有
 
 ## 许可证
 
-[贡献指南](CONTRIBUTING.md) · [MIT](LICENSE)
+[贡献指南](CONTRIBUTING.md) · [安全策略](SECURITY.md) · [MIT](LICENSE)
 
 PageGuard 的完整 JSON 与证据格式见[归因与修复预览说明](docs/pageguard.md)。
