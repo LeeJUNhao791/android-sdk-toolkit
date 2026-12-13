@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.15.1] - 2026-12-13
+
+- Add a pinned official JNI callback adoption CI recipe (`ndk-sample-adoption.yml`), retain the explicit source-map input hash, bind JNI checks to same-build exported APK and AAR artifacts, and document the observed Windows CMake path limitation. Existing checker and Action contracts remain unchanged. [#29](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/29)
+
 ## [0.15.0] - 2026-12-08
 
 - Extend the existing optional source advisories with page-context 12-bit shifts and fixed 4 KB operands in selected mmap/mmap64, mprotect, munmap, madvise and msync page-alignment arguments. Common multiline calls and casts are supported; ordinary lengths, buffers, protocol shifts, comments and quoted strings remain counterexamples. Existing AAR results, exit codes and source report fields are unchanged; hints remain lexical review evidence, not runtime proof or automatic repairs.
