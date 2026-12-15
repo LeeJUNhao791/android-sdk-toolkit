@@ -1,0 +1,19 @@
+Starting a Gradle Daemon, 1 busy and 1 stopped Daemons could not be reused, use --status for details
+> Task :app:preBuild UP-TO-DATE
+> Task :app:configureCMakeDebug[arm64-v8a]
+> Task :app:buildCMakeDebug[arm64-v8a] FAILED
+C/C++: ninja: Entering directory `C:/Users/exampledev/work/demo/app/.cxx/Debug/4a9f1b/arm64-v8a'
+C/C++: [1/2] Building CXX object CMakeFiles/native-lib.dir/native-lib.cpp.o
+C/C++: [2/2] Linking CXX shared library libnative-lib.so
+C/C++: ELF alignment check failed: lib/arm64-v8a/libnative-lib.so PT_LOAD segment has p_align=4096 (not 16 KB aligned)
+C/C++: Warning: NDK 26.3.11579264 does not support 16 KB page sizes by default; ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=OFF
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:buildCMakeDebug[arm64-v8a]'.
+> Build command failed: ELF 16 KB page size violation for libnative-lib.so
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+BUILD FAILED in 14s

@@ -13,11 +13,28 @@ Toolkit 目录及其同级 Skills。静态 AAR/源码结果不证明最终 APK �
 
 用于交付和集成 Android SDK 的命令行工具。可以检查 APK 的 16 KB 对齐、从已解析的 AAR 中查找出问题的原生库、验证 AAR 交付约定，以及诊断 JNI 加载问题。脚本也可以作为 [Agent Skills](skills) 使用。
 
-**v0.15.1** 固定官方 JNI 回调接入 CI 配方（`ndk-sample-adoption.yml`）、保留显式 source-map 输入哈希、绑定同构建导出的 APK/AAR 校验并记录 Windows CMake 路径限制（延续 **v0.15.0** 的可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)）。原有检查器和 Action 约定保持不变。
+**v0.16.0** 新增 **[Gradle Lens](skills/gradle-lens/SKILL.md)**（`skills/gradle-lens/scripts/gradle_lens.py`），使用纯 Python 3.11+ 标准库、100% 离线确定性压缩 4,000+ 行 Gradle、NDK/CMake/Clang、Kotlin/KSP 与 `adb logcat` 失败日志为 ~25 行结构化简报，支持只读 `--project` 工程 `file:line` 关联定位、防死循环 SHA-256 错误指纹与本地宿主路径自动脱敏（延续 **v0.15.1** 官方 JNI 回调 CI 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)）。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
 2026-11-26 对真实 MediaPipe 调试 APK 执行后，将实际输出制作成静态可视化。安装和 JNI 运行需单独验证。[复现命令与输入哈希](docs/assets/demo.md)。
+
+## Gradle Lens：压缩 Gradle、NDK/CMake、KSP 与 logcat 失败日志
+
+自 `v0.16.0` 起包含。使用纯 Python 3.11+ 标准库、100% 离线运行的确定性 CLI 与 Agent Skill，可将 4,000+ 行充满进度条、ANSI 转义符、守护进程与重复堆栈噪音的 `./gradlew`、CMake/Ninja、Clang/`ld.lld`、Kotlin/KSP 或 `adb logcat` 失败日志压缩为 ~25 行结构化简报（4,309 行噪音日志实测约 226 倍行数压缩 / 150 倍字节压缩）。
+
+```sh
+python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log
+python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log --project /path/to/android-project
+cat build.log | python -I -B skills/gradle-lens/scripts/gradle_lens.py - --format markdown
+python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log --previous-fingerprint <sha256> --out /path/to/new-brief.json
+```
+
+- **确定性根因分类**：支持 `ELF_16KB_ALIGNMENT_ERROR`、`CMK_16KB_FLAG_MISSING`、`AGP_NDK_PAGE_SIZE_MISMATCH`、`ANDROID_RUNTIME_SO_LOAD_FAILURE`、`KOTLIN_KSP_ABI_SKEW`、`AGP_JDK_INCOMPATIBLE`、`VERSION_CATALOG_ALIAS_CONFLICT`、`GRADLE_DEPENDENCY_RESOLUTION`、`NDK_LINKER_UNDEFINED_SYMBOL`、`CMAKE_NINJA_COMPILE_ERROR` 及兜底 `GRADLE_UNKNOWN_FAILURE`。
+- **只读工程上下文关联（`--project <dir>`）**：只读检查 `gradle/libs.versions.toml`、`gradle.properties`、`settings.gradle(.kts)`、`build.gradle(.kts)` 及 `CMakeLists.txt`，拒绝符号链接/重解析点与目录穿越，给出精确 `file:line` 证据与最小修复建议。
+- **防死循环错误指纹**：对时间戳、临时路径、守护进程 ID 和缓存哈希归一化后计算稳定 SHA-256 `error_fingerprint`，配合 `--previous-fingerprint` 或 `--history` 检测重复失败（`loop_detected: true`）并输出具体 `escalation_hint`。
+- **本地路径脱敏与三态退出约定**：自动将 `C:\Users\*`、`/Users/*`、`/home/*` 脱敏为 `<USER_HOME>`。退出码 `0` 表示 `clean`（无构建/运行失败），`1` 表示 `failed`（已提炼可执行根因），`2` 表示 `unable`（参数无效、输入缺失/符号链接/超限或仅新建模式的 `--out` 目标已存在）。
+- **明确边界**：仅做静态日志与配置分析，不执行 Gradle/CMake/`adb`，也不修改任何工程文件。修复后仍需重新构建并使用 `check_apk.py`、`pageguard.py` 及 16 KB 设备单独验证。详见 [`skills/gradle-lens/SKILL.md`](skills/gradle-lens/SKILL.md)。
 
 ## 检查最终 APK 的 16 KB 对齐
 

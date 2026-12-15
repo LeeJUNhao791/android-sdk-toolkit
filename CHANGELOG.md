@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.16.0] - 2026-12-14
+
+- Add **Gradle Lens** (`skills/gradle-lens/scripts/gradle_lens.py` and `skills/gradle-lens/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline deterministic log distiller that compresses noisy 4,000+ line Gradle, CMake/Ninja, Clang/`ld.lld`, Kotlin/KSP, and `adb logcat` failure logs into a ~25-line structured JSON/Markdown brief.
+- Classify concrete Android build and native runtime root causes (`ELF_16KB_ALIGNMENT_ERROR`, `CMK_16KB_FLAG_MISSING`, `AGP_NDK_PAGE_SIZE_MISMATCH`, `ANDROID_RUNTIME_SO_LOAD_FAILURE`, `KOTLIN_KSP_ABI_SKEW`, `AGP_JDK_INCOMPATIBLE`, `VERSION_CATALOG_ALIAS_CONFLICT`, `GRADLE_DEPENDENCY_RESOLUTION`, `NDK_LINKER_UNDEFINED_SYMBOL`, `CMAKE_NINJA_COMPILE_ERROR`, and `GRADLE_UNKNOWN_FAILURE`).
+- Add optional read-only `--project` correlation (`libs.versions.toml`, `gradle.properties`, `build.gradle(.kts)`, `CMakeLists.txt`) with pinpoint `file:line` evidence and minimal repair suggestions, normalized SHA-256 loop-breaker error fingerprinting (`--previous-fingerprint` / `--history`), built-in host-path redaction (`<USER_HOME>`), symlink/reparse-point and create-only `--out` guards, and a three-state exit contract (`0` clean, `1` failed, `2` unable). Static log and config analysis only; Gradle is never executed and project files are never modified. Existing checker and Action contracts remain unchanged.
+
 ## [0.15.1] - 2026-12-13
 
 - Add a pinned official JNI callback adoption CI recipe (`ndk-sample-adoption.yml`), retain the explicit source-map input hash, bind JNI checks to same-build exported APK and AAR artifacts, and document the observed Windows CMake path limitation. Existing checker and Action contracts remain unchanged. [#29](https://github.com/LeeJUNhao791/android-sdk-toolkit/pull/29)
@@ -44,6 +50,8 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
+[0.16.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.1...v0.16.0
+[0.15.1]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.12.0...v0.13.0

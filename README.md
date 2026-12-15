@@ -8,11 +8,31 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.15.1** pins the official JNI callback adoption CI recipe (`ndk-sample-adoption.yml`), retains explicit source-map input hashes, binds JNI checks to same-build APK/AAR artifacts, and documents Windows CMake path limits (building on **v0.15.0** page-context [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)). Existing checker and Action contracts remain unchanged.
+**v0.16.0** introduces **[Gradle Lens](skills/gradle-lens/SKILL.md)** (`skills/gradle-lens/scripts/gradle_lens.py`), a pure Python 3.11+ standard-library, 100% offline deterministic log distiller that compresses 4,000+ line Gradle, NDK/CMake/Clang, Kotlin/KSP, and `adb logcat` failure logs into a ~25-line structured brief with read-only `--project` `file:line` correlation, SHA-256 loop-breaker error fingerprinting, and automatic host-path redaction (building on **v0.15.1** JNI adoption CI and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
 Actual output visualization from a real MediaPipe debug APK, captured on 2026-11-26. Static alignment checks; installation and JNI execution require separate tests. [Reproduce the run and check the input hash](docs/assets/demo.md).
+
+## Gradle Lens: Distill noisy Gradle, NDK/CMake, KSP & logcat failures
+
+Included starting with `v0.16.0`. A pure Python 3.11+ standard-library, 100% offline deterministic CLI and Agent Skill that compresses noisy 4,000+ line `./gradlew`, CMake/Ninja, Clang/`ld.lld`, Kotlin/KSP, or `adb logcat` failure logs into a ~25-line structured brief (measured ~226x line / ~150x byte compression on a 4,309-line noisy build log).
+
+```sh
+python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log
+python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log --project /path/to/android-project
+cat build.log | python -I -B skills/gradle-lens/scripts/gradle_lens.py - --format markdown
+python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log --previous-fingerprint <sha256> --out /path/to/new-brief.json
+```
+
+- **Deterministic root-cause classification**: `ELF_16KB_ALIGNMENT_ERROR`, `CMK_16KB_FLAG_MISSING`, `AGP_NDK_PAGE_SIZE_MISMATCH`, `ANDROID_RUNTIME_SO_LOAD_FAILURE`, `KOTLIN_KSP_ABI_SKEW`, `AGP_JDK_INCOMPATIBLE`, `VERSION_CATALOG_ALIAS_CONFLICT`, `GRADLE_DEPENDENCY_RESOLUTION`, `NDK_LINKER_UNDEFINED_SYMBOL`, `CMAKE_NINJA_COMPILE_ERROR`, and `GRADLE_UNKNOWN_FAILURE`.
+- **Read-only project correlation (`--project <dir>`)**: Inspects `gradle/libs.versions.toml`, `gradle.properties`, `settings.gradle(.kts)`, `build.gradle(.kts)`, direct `<module>/build.gradle(.kts)`, and `CMakeLists.txt` without following symlinks/reparse points or mutating files, producing pinpoint `file:line` evidence and minimal repair suggestions.
+- **Loop-breaker error fingerprint**: Emits a SHA-256 `error_fingerprint` normalized across timestamps, temp paths, daemon/worker IDs, and cache hashes; pass `--previous-fingerprint` or `--history` to detect retry loops (`loop_detected: true`) and emit an `escalation_hint`.
+- **Host-path redaction & three-state exit contract**: Replaces local `C:\Users\*`, `/Users/*`, and `/home/*` prefixes with `<USER_HOME>`. Exit `0` = `clean` (no failure), `1` = `failed` (failures distilled), `2` = `unable` (invalid args, missing/symlink/oversized input, or create-only `--out` already exists).
+- **Honest boundaries**: Static log and configuration analysis only. Does not execute Gradle, CMake, or `adb`, and never modifies project files. Validate rebuilt APKs separately with `check_apk.py`, `pageguard.py`, and 16 KB device testing. See [`skills/gradle-lens/SKILL.md`](skills/gradle-lens/SKILL.md).
+
+Run the Gradle Lens tests with
+`python -B -m unittest discover -s skills/gradle-lens/tests -v`.
 
 ## AAR delivery check
 

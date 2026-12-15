@@ -4,14 +4,14 @@
 
 | Version | Supported |
 | --- | --- |
-| `0.15.x` | Yes |
-| `< 0.15.0` | No |
+| `0.16.x` | Yes |
+| `< 0.16.0` | No |
 
 ## Scope Boundaries
 
-`android-sdk-toolkit` provides offline Python 3.8+ CLI tools, Agent Skills, a GitHub Action, and optional Gradle init scripts that statically inspect untrusted APK, AAB, and AAR archives, ELF32/ELF64 headers, logcat text files, JSON manifests/provenance sidecars, and explicitly selected C/C++ or CMake source files.
+`android-sdk-toolkit` provides offline Python 3.8+ (Python 3.11+ for `gradle-lens`) CLI tools, Agent Skills, a GitHub Action, and optional Gradle init scripts that statically inspect untrusted APK, AAB, and AAR archives, ELF32/ELF64 headers, build/logcat text files, JSON manifests/provenance sidecars, and explicitly selected C/C++, CMake, or Gradle configuration files.
 
-- **Static & offline scope**: Core inspection commands (`check_aar.py`, `check_apk.py`, `check_project.py`, `jni_doctor.py`, `pageguard.py`) are read-only on inputs, do not execute untrusted native `.so` code, do not install APKs, and never auto-apply generated patches.
+- **Static & offline scope**: Core inspection commands (`check_aar.py`, `check_apk.py`, `check_project.py`, `jni_doctor.py`, `pageguard.py`, `gradle_lens.py`) are read-only on inputs, do not execute untrusted native `.so` code, do not execute Gradle, do not install APKs, and never auto-apply generated patches. `gradle_lens.py` additionally redacts local host user-home paths (`<USER_HOME>`) from distilled output and enforces create-only `--out` targets.
 - **Caller-invoked Gradle workflows**: Optional Gradle examples (`publish_sdk.py`, provenance init scripts, and sample builds) execute Gradle in the caller's environment and should only be run on trusted projects.
 
 ## Reporting a Vulnerability

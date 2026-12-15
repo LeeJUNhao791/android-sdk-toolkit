@@ -1,0 +1,12 @@
+> Task :app:kspDebugKotlin FAILED
+e: [ksp] java.lang.NoSuchMethodError: 'void org.jetbrains.kotlin.compiler.plugin.ComponentRegistrar.registerProjectComponents()'
+e: Module was compiled with an incompatible version of Kotlin. The binary version of its metadata is 2.1.0, expected version is 1.9.0.
+	at com.google.devtools.ksp.KotlinSymbolProcessingExtension.doAnalysis(KotlinSymbolProcessingExtension.kt:120)
+	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:19)
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:kspDebugKotlin'.
+> KSP 1.9.24-1.0.20 is incompatible with Kotlin 2.0.21
+BUILD FAILED in 9s
