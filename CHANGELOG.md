@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.16.0] - 2026-12-14
+## [0.16.0] - 2026-12-15
 
 - Add **Gradle Lens** (`skills/gradle-lens/scripts/gradle_lens.py` and `skills/gradle-lens/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline deterministic log distiller that compresses noisy 4,000+ line Gradle, CMake/Ninja, Clang/`ld.lld`, Kotlin/KSP, and `adb logcat` failure logs into a ~25-line structured JSON/Markdown brief.
 - Classify concrete Android build and native runtime root causes (`ELF_16KB_ALIGNMENT_ERROR`, `CMK_16KB_FLAG_MISSING`, `AGP_NDK_PAGE_SIZE_MISMATCH`, `ANDROID_RUNTIME_SO_LOAD_FAILURE`, `KOTLIN_KSP_ABI_SKEW`, `AGP_JDK_INCOMPATIBLE`, `VERSION_CATALOG_ALIAS_CONFLICT`, `GRADLE_DEPENDENCY_RESOLUTION`, `NDK_LINKER_UNDEFINED_SYMBOL`, `CMAKE_NINJA_COMPILE_ERROR`, and `GRADLE_UNKNOWN_FAILURE`).
