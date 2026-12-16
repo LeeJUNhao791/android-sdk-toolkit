@@ -31,6 +31,11 @@ jobs:
           for suite in skills/*/tests; do
             python -B -m unittest discover -s "$suite" -v
           done
+      - name: Run ghost-16k tests and offline demo smoke check
+        shell: bash
+        run: |
+          python -B -m unittest discover -s skills/ghost-16k/tests -v
+          python -B skills/ghost-16k/examples/run_demo.py > /dev/null
 
   handoff:
     name: Gradle handoff regressions

@@ -1,0 +1,12 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+androidx.core:core-ktx:1.13.1=debugRuntimeClasspath,releaseRuntimeClasspath
+com.acme.media:transcoder-core:2.0.1=debugRuntimeClasspath,releaseRuntimeClasspath
+com.acme.media:video-kit:3.2.0=debugRuntimeClasspath,releaseRuntimeClasspath
+com.legacy.codec:native-codec:1.4.2=debugRuntimeClasspath,releaseRuntimeClasspath
+com.legacy.crypto:fast-cipher:0.9.8=debugRuntimeClasspath,releaseRuntimeClasspath
+com.squareup.okio:okio:3.9.0=debugRuntimeClasspath,releaseRuntimeClasspath
+com.vendor.analytics:pulse-core:4.1.0=debugRuntimeClasspath,releaseRuntimeClasspath
+com.vendor.analytics:pulse-sdk:4.1.0=debugRuntimeClasspath,releaseRuntimeClasspath
+org.jetbrains.kotlin:kotlin-stdlib:2.0.21=debugRuntimeClasspath,releaseRuntimeClasspath
+empty=

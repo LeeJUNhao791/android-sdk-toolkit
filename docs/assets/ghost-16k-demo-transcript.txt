@@ -1,0 +1,35 @@
+=== Ghost-16K offline demo (synthetic AAB + Gradle cache + deps tree + project) ===
+
+[1/2] ghost_16k.py app-release.aab --deps deps.txt --gradle-cache <cache> --project <app>  (exit=1, 262.7 ms)
+      64-bit .so scan  : checked=3 | aligned=1 | unaligned=2
+      Cache attribution: scanned=4 AARs | attributed=2/2 | local_cache_upgrades=1
+      [1] base/lib/arm64-v8a/libfastcipher.so (p_align=4096, match=exact_sha256)
+          Owner   : com.legacy.crypto:fast-cipher:0.9.8
+          Chain   : com.vendor.analytics:pulse-sdk:4.1.0 -> com.vendor.analytics:pulse-core:4.1.0 -> com.legacy.crypto:fast-cipher:0.9.8 [releaseRuntimeClasspath]
+          Project : app/build.gradle.kts:19 (implementation("com.vendor.analytics:pulse-sdk:4.1.0"))
+          Radar   : check_vendor_release_or_exclude (no 16 KB aligned upgrade in local cache)
+      [2] base/lib/arm64-v8a/libghostcodec.so (p_align=4096, match=exact_sha256)
+          Owner   : com.legacy.codec:native-codec:1.4.2
+          Chain   : com.acme.media:video-kit:3.2.0 -> com.acme.media:transcoder-core:2.0.1 -> com.legacy.codec:native-codec:1.4.2 [releaseRuntimeClasspath]
+          Project : app/build.gradle.kts:18 (implementation(libs.acme.video.kit))
+          Radar   : upgrade_verified_in_local_cache -> com.legacy.codec:native-codec:2.1.0 (all 2 64-bit .so aligned 16 KB)
+
+[2/2] ghost_16k.py app-release.aab ... --format markdown  (exit=1, 206.4 ms)
+      | # Ghost-16K Attribution Report [UNALIGNED]
+      | - Source: `app-release.aab` (aab) | 64-bit `.so` checked: **3** | Unaligned: **2** | Attributed: **2** | Local cache upgrades: **1**
+      | 
+      | ## Unaligned Native Libraries & Ghost-Dependency Chains
+      | 1. **`base/lib/arm64-v8a/libfastcipher.so`** (`arm64-v8a`, `p_align=4096`, elf=`fail`, zip=`not_applicable_aab`)
+      |    - Owner: `com.legacy.crypto:fast-cipher:0.9.8` (match: `exact_sha256`)
+      |    - Dependency chain [releaseRuntimeClasspath]: `com.vendor.analytics:pulse-sdk:4.1.0 -> com.vendor.analytics:pulse-core:4.1.0 -> com.legacy.crypto:fast-cipher:0.9.8`
+      |    - Project declaration: `app/build.gradle.kts:19` (`implementation("com.vendor.analytics:pulse-sdk:4.1.0")`)
+      |    - Upgrade radar: `check_vendor_release_or_exclude`
+      | 2. **`base/lib/arm64-v8a/libghostcodec.so`** (`arm64-v8a`, `p_align=4096`, elf=`fail`, zip=`not_applicable_aab`)
+      |    - Owner: `com.legacy.codec:native-codec:1.4.2` (match: `exact_sha256`)
+      |    - Dependency chain [releaseRuntimeClasspath]: `com.acme.media:video-kit:3.2.0 -> com.acme.media:transcoder-core:2.0.1 -> com.legacy.codec:native-codec:1.4.2`
+      |    - Project declaration: `app/build.gradle.kts:18` (`implementation(libs.acme.video.kit)`)
+      |    - Upgrade radar: **`upgrade_verified_in_local_cache`** -> `com.legacy.codec:native-codec:2.1.0` (all 2 64-bit `.so` aligned 16 KB in local cache)
+      | 
+      | - Boundaries: static offline analysis only; Gradle not executed; no network calls; project files unmodified; host paths redacted to `<USER_HOME>`.
+
+Total offline CLI time: 469.1 ms (synthetic AAB/AAR generated in temp dir, zero committed binaries, zero network calls, zero edits)

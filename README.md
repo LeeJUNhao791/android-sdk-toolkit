@@ -8,11 +8,36 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.16.0** introduces **[Gradle Lens](skills/gradle-lens/SKILL.md)** (`skills/gradle-lens/scripts/gradle_lens.py`), a pure Python 3.11+ standard-library, 100% offline deterministic log distiller that compresses 4,000+ line Gradle, NDK/CMake/Clang, Kotlin/KSP, and `adb logcat` failure logs into a ~25-line structured brief with read-only `--project` `file:line` correlation, SHA-256 loop-breaker error fingerprinting, and automatic host-path redaction (building on **v0.15.1** JNI adoption CI and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)). Existing checker and Action contracts remain unchanged.
+**v0.17.0** introduces **[Ghost-16K](skills/ghost-16k/SKILL.md)** (`skills/ghost-16k/scripts/ghost_16k.py`), a pure Python 3.11+ standard-library, 100% offline **16 KB Ghost-Dependency Attributor** that inspects an APK/AAB (or `check_apk.py` JSON report) for unaligned 4 KB 64-bit `.so` files, attributes each `.so` to its owning Maven AAR in local Gradle caches (`--gradle-cache` / `--aar-dir`), reconstructs full transitive dependency chains from `./gradlew :app:dependencies` or `gradle.lockfile`, correlates root declarations to exact `file:line` hits in `gradle/libs.versions.toml` and `build.gradle(.kts)`, and runs a **Local Cache Upgrade Radar** to detect verified 16 KB aligned upgrades already present in the local cache (building on **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
 Actual output visualization from a real MediaPipe debug APK, captured on 2026-11-26. Static alignment checks; installation and JNI execution require separate tests. [Reproduce the run and check the input hash](docs/assets/demo.md).
+
+## Ghost-16K: Attribute unaligned 4 KB `.so` ghost dependencies & find local 16 KB upgrades
+
+Included starting with `v0.17.0`. A pure Python 3.11+ standard-library, 100% offline, strictly read-only CLI and Agent Skill that traces unaligned 64-bit `.so` files in an APK/AAB back through transitive Maven dependency chains to the exact `build.gradle(.kts)` / `libs.versions.toml` line and checks whether a higher version in your local Gradle cache already ships 16 KB aligned native libraries.
+
+![Ghost-16K 15-second offline demo: synthetic AAB scan attributes two unaligned 4 KB .so files to 3-hop transitive Maven chains, project file:line declarations, and a verified 16 KB upgrade in local Gradle cache](docs/assets/ghost-16k-demo.gif)
+
+Offline terminal visualization rendered from actual `skills/ghost-16k/scripts/ghost_16k.py` execution against synthetic ELF64 4 KB/16 KB `.so`, `.aar`, and `.aab` archives generated dynamically in a temporary directory (zero committed binaries, zero Gradle execution, zero network calls, zero project edits). Inspect the [captured offline transcript](docs/assets/ghost-16k-demo-transcript.txt) or reproduce locally with `python -B skills/ghost-16k/examples/run_demo.py`.
+
+```sh
+python -B skills/ghost-16k/examples/run_demo.py
+python -I -B skills/ghost-16k/scripts/ghost_16k.py app-release.aab \
+  --deps deps.txt --gradle-cache ~/.gradle/caches --project /path/to/android-project
+python -I -B skills/ghost-16k/scripts/ghost_16k.py \
+  --page-size-report apk-report.json --deps gradle.lockfile --aar-dir /path/to/aars \
+  --format markdown --out /path/to/new-report-dir
+```
+
+- **Pure-stdlib ELF64 & ZIP inspection**: Checks `.apk` (`lib/<abi>/*.so`), `.aab` (`<module>/lib/<abi>/*.so`), or an existing `--page-size-report` JSON from `check_apk.py` for 64-bit `PT_LOAD` `p_align < 16384` and uncompressed APK ZIP offset misalignment.
+- **Explicit match confidence**: Scans `--gradle-cache` (`modules-2/files-2.1/.../*.aar`) and/or flat `--aar-dir` read-only, reporting `exact_sha256`, `filename_abi_fallback`, or `unmatched`.
+- **Full transitive chains & `file:line` correlation**: Parses `./gradlew :app:dependencies` ASCII trees (`+---`, `\---`, `->` conflict resolution, `(*)` omitted subtrees) and `gradle.lockfile`, then locates root declarations in `gradle/libs.versions.toml` and `build.gradle(.kts)`.
+- **Local Cache Upgrade Radar**: Checks whether the same `group:artifact` exists at a higher version in local caches where **all** 64-bit `.so` files pass 16 KB alignment (`upgrade_verified_in_local_cache`), or emits a targeted `check_vendor_release_or_exclude` Gradle snippet.
+- **Three-state exit contract & safety guards**: Exit `0` = `aligned`, `1` = `unaligned`, `2` = `unable`. Automatic host-path redaction (`<USER_HOME>`), symlink/reparse-point rejection, and create-only `--out`. See [`skills/ghost-16k/SKILL.md`](skills/ghost-16k/SKILL.md).
+
+Run the Ghost-16K tests with `python -B -m unittest discover -s skills/ghost-16k/tests -v`.
 
 ## Gradle Lens: Distill noisy Gradle, NDK/CMake, KSP & logcat failures
 

@@ -10,11 +10,36 @@
 
 用于交付和集成 Android SDK 的命令行工具。可以压缩 Gradle/NDK/KSP/logcat 失败日志、检查 APK 的 16 KB 对齐、从已解析的 AAR 中追溯出问题的原生库、验证 AAR 交付约定、诊断 JNI 加载问题，以及在本地验证 SDK 发布交付。所有脚本均可直接作为 [Agent Skills](skills) 使用。
 
-**v0.16.0** 新增 **[Gradle Lens](skills/gradle-lens/SKILL.md)**（`skills/gradle-lens/scripts/gradle_lens.py`），使用纯 Python 3.11+ 标准库、100% 离线确定性压缩 4,000+ 行 Gradle、NDK/CMake/Clang、Kotlin/KSP 与 `adb logcat` 失败日志为 ~25 行结构化简报，支持只读 `--project` 工程 `file:line` 关联定位、防死循环 SHA-256 错误指纹与本地宿主路径自动脱敏（延续 **v0.15.1** 官方 JNI 回调 CI 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)）。原有检查器和 Action 约定保持不变。
+**v0.17.0** 新增 **[Ghost-16K（16 KB 幽灵依赖归因器）](skills/ghost-16k/SKILL.md)**（`skills/ghost-16k/scripts/ghost_16k.py`），使用纯 Python 3.11+ 标准库、100% 离线只读检查 APK/AAB（或 `check_apk.py` JSON 报告）中未满足 16 KB 对齐的 64 位 `.so`，在本地 Gradle 缓存（`--gradle-cache` / `--aar-dir`）中精确定位归属 AAR，结合 `./gradlew :app:dependencies` 或 `gradle.lockfile` 还原完整传递依赖链，关联定位 `gradle/libs.versions.toml` 与 `build.gradle(.kts)` 的精确 `file:line` 声明，并通过**本地缓存升级雷达**检测本地缓存中是否已存在全量 16 KB 对齐的更高版本（延续 **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)）。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
 2026-11-26 对真实 MediaPipe 调试 APK 执行后，将实际输出制作成静态可视化。安装和 JNI 运行需单独验证。[复现命令与输入哈希](docs/assets/demo.md)。
+
+## Ghost-16K：16 KB 未对齐 `.so` 幽灵依赖归因与本地缓存升级雷达
+
+自 `v0.17.0` 起包含。使用纯 Python 3.11+ 标准库、100% 离线只读运行的 CLI 与 Agent Skill，一次性回答 Android 15+ 16 KB 适配最棘手的问题：哪个第三方传递 Maven 依赖把 4 KB `.so` 带进了最终 APK/AAB、工程中哪一行声明引入了它、以及本地 Gradle 缓存里是否已经存在可直接升级的 16 KB 合规版本。
+
+![Ghost-16K 15 秒离线演示：扫描合成 AAB 将 2 个 4 KB 未对齐 .so 精确归因到 3 跳传递依赖链、工程 file:line 声明，并在本地 Gradle 缓存中发现已验证的 16 KB 升级版本](docs/assets/ghost-16k-demo.gif)
+
+离线终端可视化由真实 `skills/ghost-16k/scripts/ghost_16k.py` 对临时目录中动态合成的 ELF64 4 KB/16 KB `.so`、`.aar` 与 `.aab` 实际执行渲染生成（仓库零二进制提交、不运行 Gradle、无网络访问、不修改任何工程文件）。可查看[完整离线采集输出](docs/assets/ghost-16k-demo-transcript.txt)，或本地运行 `python -B skills/ghost-16k/examples/run_demo.py` 复现。
+
+```sh
+python -B skills/ghost-16k/examples/run_demo.py
+python -I -B skills/ghost-16k/scripts/ghost_16k.py app-release.aab \
+  --deps deps.txt --gradle-cache ~/.gradle/caches --project /path/to/android-project
+python -I -B skills/ghost-16k/scripts/ghost_16k.py \
+  --page-size-report apk-report.json --deps gradle.lockfile --aar-dir /path/to/aars \
+  --format markdown --out /path/to/new-report-dir
+```
+
+- **纯标准库 ELF64 与 ZIP 对齐检查**：直接解析 `.apk`（`lib/<abi>/*.so`）、`.aab`（`<module>/lib/<abi>/*.so`）或消费 `check_apk.py` 产出的 `--page-size-report` JSON，检测 64 位 `PT_LOAD` `p_align < 16384` 及 APK 未压缩 ZIP 偏移未对齐。
+- **显式匹配置信度**：只读扫描 `--gradle-cache`（`modules-2/files-2.1/.../*.aar`）与扁平 `--aar-dir`，明确输出 `exact_sha256`、`filename_abi_fallback` 或 `unmatched`。
+- **完整传递依赖链与工程 `file:line` 定位**：解析 `./gradlew :app:dependencies` ASCII 依赖树（支持 `+---`、`\---`、`->` 版本冲突解析与 `(*)` 折叠子树展开）及 `gradle.lockfile`，关联定位 `gradle/libs.versions.toml` 与 `build.gradle(.kts)` 声明行号。
+- **本地缓存升级雷达**：检查同一 `group:artifact` 在本地缓存中是否存在更高版本且其全部 64 位 `.so` 均通过 16 KB 对齐；若存在则输出 `upgrade_verified_in_local_cache` 与 Gradle 约束升级片段，否则输出 `check_vendor_release_or_exclude` 与精确 `exclude` 片段。
+- **三态退出约定与安全边界**：退出码 `0` = `aligned`、`1` = `unaligned`、`2` = `unable`；内置宿主路径脱敏（`<USER_HOME>`）、符号链接/重解析点拒绝与仅新建模式 `--out`。详见 [`skills/ghost-16k/SKILL.md`](skills/ghost-16k/SKILL.md)。
+
+运行 Ghost-16K 单元测试：`python -B -m unittest discover -s skills/ghost-16k/tests -v`。
 
 ## Gradle Lens：压缩 Gradle、NDK/CMake、KSP 与 logcat 失败日志
 

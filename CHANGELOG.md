@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0] - 2026-12-16
+
+- Add **Ghost-16K** (`skills/ghost-16k/scripts/ghost_16k.py` and `skills/ghost-16k/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline, strictly read-only **16 KB Ghost-Dependency Attributor** that inspects `.apk`/`.aab` archives (or `check_apk.py` `--page-size-report` JSON) for 64-bit native libraries failing 16 KB ELF `PT_LOAD` or uncompressed APK ZIP alignment.
+- Scan read-only `--gradle-cache` (`modules-2/files-2.1/.../*.aar`) and/or flat `--aar-dir` directories to attribute each failing `.so` to its owning Maven `group:artifact:version` with explicit `match_confidence` (`exact_sha256`, `filename_abi_fallback`, `unmatched`), reconstruct full transitive dependency chains from `./gradlew :app:dependencies` (including `->` version resolution and `(*)` omitted subtrees) or `gradle.lockfile`, and correlate root dependencies to exact `file:line` declarations in `gradle/libs.versions.toml` and `build.gradle(.kts)`.
+- Add **Local Cache Upgrade Radar** to detect when a higher version of an offending `group:artifact` already exists in local caches with all 64-bit `.so` entries passing 16 KB alignment (`upgrade_verified_in_local_cache`), or emit a targeted `check_vendor_release_or_exclude` Gradle snippet.
+- Enforce the three-state exit contract (`0` aligned, `1` unaligned, `2` unable), built-in host-path redaction (`<USER_HOME>`), symlink/reparse-point rejection, create-only `--out` file/directory guards, and include a self-contained dynamic-fixture offline demo (`skills/ghost-16k/examples/run_demo.py`), transcript, and 15-second terminal demo GIF (`docs/assets/ghost-16k-demo.gif`) with zero committed binary fixtures. Existing checker and Action contracts remain unchanged.
+
 ## [0.16.0] - 2026-12-15
 
 - Add **Gradle Lens** (`skills/gradle-lens/scripts/gradle_lens.py` and `skills/gradle-lens/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline deterministic log distiller that compresses noisy 4,000+ line Gradle, CMake/Ninja, Clang/`ld.lld`, Kotlin/KSP, and `adb logcat` failure logs into a ~25-line structured JSON/Markdown brief.
@@ -50,6 +57,7 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
+[0.17.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.14.0...v0.15.0

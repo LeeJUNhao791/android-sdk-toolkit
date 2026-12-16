@@ -1,0 +1,11 @@
+[versions]
+agp = "8.7.2"
+kotlin = "2.0.21"
+coreKtx = "1.13.1"
+acmeVideoKit = "3.2.0"
+pulseSdk = "4.1.0"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+acme-video-kit = { module = "com.acme.media:video-kit", version.ref = "acmeVideoKit" }
+vendor-pulse-sdk = { group = "com.vendor.analytics", name = "pulse-sdk", version.ref = "pulseSdk" }
