@@ -1,0 +1,37 @@
+=== Gradle Lens offline demo (synthetic 4,300+ line fixture) ===
+
+[1/3] gradle_lens.py noisy-ndk-16kb-run1.log --project <app>  (exit=1, 217.6 ms)
+      Distillation     : 4,321 lines (281,809 B) -> 24 brief lines (180.0x lines, 122.2x bytes)
+      Primary cause    : ELF_16KB_ALIGNMENT_ERROR
+      All root causes  : ELF_16KB_ALIGNMENT_ERROR, CMK_16KB_FLAG_MISSING, AGP_NDK_PAGE_SIZE_MISMATCH, CMAKE_NINJA_COMPILE_ERROR
+      Failed task      : :app:buildCMakeDebug[arm64-v8a]
+      Host path redact : exampledev -> <USER_HOME> (leaked=False)
+      Project findings : 3 pinpoint file:line hits (read-only)
+        - app/build.gradle.kts:3 [AGP_NDK_PAGE_SIZE_MISMATCH]
+        - gradle/libs.versions.toml:2 [AGP_NDK_PAGE_SIZE_MISMATCH]
+        - app/src/main/cpp/CMakeLists.txt:4 [CMK_16KB_FLAG_MISSING]
+      Error fingerprint: 7a308c03bfb04b4c4dd69403... (sha256)
+
+[2/3] gradle_lens.py ... --format markdown --max-brief-lines 16  (exit=1, 172.5 ms)
+      | # Gradle Lens Brief [FAILED]
+      | - Primary cause: `ELF_16KB_ALIGNMENT_ERROR` | Input: `noisy-ndk-16kb-run1.log` (4321 lines -> brief, 270.1x)
+      | - Failed tasks: `:app:buildCMakeDebug[arm64-v8a]`
+      | - Fingerprint: `7a308c03bfb04b4c...`
+      | ## Root Causes
+      | - `ELF_16KB_ALIGNMENT_ERROR`: Native library or APK packaging violates Android 16 KB page-size alignment (PT_LOAD p_align < 16384 or unaligned ZIP entry).
+      |   - `C/C++: ELF alignment check failed: lib/arm64-v8a/libnative-lib.so PT_LOAD segment has p_align=4096 (not 16 KB aligned)`
+      |   - `> Build command failed: ELF 16 KB page size violation for libnative-lib.so`
+      | - `CMK_16KB_FLAG_MISSING`: CMake configuration lacks -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON or -Wl,-z,max-page-size=16384.
+      |   - `C/C++: Warning: NDK 26.3.11579264 does not support 16 KB page sizes by default; ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=OFF`
+      | - `AGP_NDK_PAGE_SIZE_MISMATCH`: Configured AGP (< 8.5.1) or NDK (< r28 / r27 flexible flag) does not provide 16 KB page-size support.
+      |   - `C/C++: Warning: NDK 26.3.11579264 does not support 16 KB page sizes by default; ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=OFF`
+      | ## Project Evidence
+      | - `app/build.gradle.kts:3` [AGP_NDK_PAGE_SIZE_MISMATCH]: ndkVersion '26.3.11579264' is below NDK r28 (which enables 16 KB ELF alignment by default; NDK < r27 also lacks ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES).
+      | - `gradle/libs.versions.toml:2` [AGP_NDK_PAGE_SIZE_MISMATCH]: AGP '8.4.0' is older than 8.5.1 (required for default uncompressed 16 KB APK ZIP alignment).
+      | - Boundaries: static log/config analysis only; Gradle not run; files unchanged; host paths redacted.
+
+[3/3] gradle_lens.py noisy-ndk-16kb-run2.log --previous-fingerprint 7a308c03bfb0...  (exit=1, 179.6 ms)
+      Fingerprint match: True (loop_detected=True, repeat=2x)
+      Escalation hint  : LOOP DETECTED (2x identical error_fingerprint). Stop repeating the same local build edit: check whether the misaligned .so comes from a prebuilt third-party AAR (run check_apk.py --aar-manifest or pageguard.py) rather than local CMake source.
+
+Total offline CLI time: 569.7 ms (synthetic fixture, zero network calls, zero project edits)

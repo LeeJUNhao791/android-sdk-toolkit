@@ -16,9 +16,14 @@ Actual output visualization from a real MediaPipe debug APK, captured on 2026-11
 
 ## Gradle Lens: Distill noisy Gradle, NDK/CMake, KSP & logcat failures
 
-Included starting with `v0.16.0`. A pure Python 3.11+ standard-library, 100% offline deterministic CLI and Agent Skill that compresses noisy 4,000+ line `./gradlew`, CMake/Ninja, Clang/`ld.lld`, Kotlin/KSP, or `adb logcat` failure logs into a ~25-line structured brief (measured ~226x line / ~150x byte compression on a 4,309-line noisy build log).
+Included starting with `v0.16.0`. A pure Python 3.11+ standard-library, 100% offline deterministic CLI and Agent Skill that compresses noisy 4,000+ line `./gradlew`, CMake/Ninja, Clang/`ld.lld`, Kotlin/KSP, or `adb logcat` failure logs into a ~25-line structured brief (measured ~226x line / ~150x byte compression on a 4,309-line noisy build log, and 180.0x line / 122.2x byte compression on the bundled 4,321-line NDK 16 KB synthetic demo log).
+
+![Gradle Lens 15-second offline demo: 4,321-line synthetic Gradle and NDK 16 KB failure log distilled to 24 lines with read-only file:line evidence and loop-breaker fingerprint](docs/assets/gradle-lens-demo.gif)
+
+Offline terminal visualization rendered from actual `skills/gradle-lens/scripts/gradle_lens.py` execution against a synthetic 4,321-line noisy log built from `skills/gradle-lens/fixtures/ndk_16kb_failure.log` and a temporary read-only project fixture (no Gradle execution, no network calls, no project edits). Inspect the [captured offline transcript](docs/assets/gradle-lens-demo-transcript.txt) or reproduce locally with `python -B skills/gradle-lens/examples/run_demo.py`.
 
 ```sh
+python -B skills/gradle-lens/examples/run_demo.py
 python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log
 python -I -B skills/gradle-lens/scripts/gradle_lens.py build.log --project /path/to/android-project
 cat build.log | python -I -B skills/gradle-lens/scripts/gradle_lens.py - --format markdown
