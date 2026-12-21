@@ -8,7 +8,7 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.18.0** (unreleased) introduces **[so-clash](skills/so-clash/SKILL.md)** (`skills/so-clash/scripts/so_clash.py`), a pure Python 3.11+ standard-library, 100% offline **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab`, and native library directories that detects mismatched duplicate `.so` ABI drift (`SC101`), provably safe identical-SHA-256 `pickFirsts` (`SC102`), C++ STL runtime mixing risk (`SC201` static ELF heuristic), missing `DT_NEEDED` libraries (`SC202`), and cross-library strong global symbol collisions (`SC203`), building on **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md), **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md), and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
+**v0.18.0** introduces **[so-clash](skills/so-clash/SKILL.md)** (`skills/so-clash/scripts/so_clash.py`), a pure Python 3.11+ standard-library, 100% offline **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab`, and native library directories that detects mismatched duplicate `.so` ABI drift (`SC101`), provably safe identical-SHA-256 `pickFirsts` (`SC102`), C++ STL runtime mixing risk (`SC201` static ELF heuristic), missing `DT_NEEDED` libraries (`SC202`), and cross-library strong global symbol collisions (`SC203`), building on **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md), **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md), and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
@@ -16,7 +16,7 @@ Actual output visualization from a real MediaPipe debug APK, captured on 2026-11
 
 ## so-clash: Catch native `.so` clashes, unsafe `pickFirsts`, STL mixing & missing `DT_NEEDED`
 
-Prepared for `v0.18.0`. A pure Python 3.11+ standard-library, 100% offline, strictly read-only CLI and Agent Skill that inspects `.aar`, `.apk`, `.aab` archives or `lib/<abi>/*.so` / `jni/<abi>/*.so` directories using a zero-dependency little-endian ELF64/ELF32 parser (including stripped-ELF `PT_DYNAMIC` + `DT_HASH` / `DT_GNU_HASH` fallback).
+Included starting with `v0.18.0`. A pure Python 3.11+ standard-library, 100% offline, strictly read-only CLI and Agent Skill that inspects `.aar`, `.apk`, `.aab` archives or `lib/<abi>/*.so` / `jni/<abi>/*.so` directories using a zero-dependency little-endian ELF64/ELF32 parser (including stripped-ELF `PT_DYNAMIC` + `DT_HASH` / `DT_GNU_HASH` fallback).
 
 ![so-clash 15-second offline demo: before/after check catches mismatched libc++_shared.so (SC101) and missing DT_NEEDED libhelper.so (SC202), then passes with provably safe pickFirsts (SC102)](docs/assets/so-clash-demo.gif)
 

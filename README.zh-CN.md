@@ -10,7 +10,7 @@
 
 用于交付和集成 Android SDK 的命令行工具。可以压缩 Gradle/NDK/KSP/logcat 失败日志、检查 APK 的 16 KB 对齐、从已解析的 AAR 中追溯出问题的原生库、验证 AAR 交付约定、诊断 JNI 加载问题，以及在本地验证 SDK 发布交付。所有脚本均可直接作为 [Agent Skills](skills) 使用。
 
-**v0.18.0**（未发布）新增 **[so-clash（原生 `.so` 冲突与链接风险分析器）](skills/so-clash/SKILL.md)**（`skills/so-clash/scripts/so_clash.py`），使用纯 Python 3.11+ 标准库、100% 离线只读检查 `.aar`、`.apk`、`.aab` 及原生库目录中的 `.so`，检测重复 `.so` ABI 漂移（`SC101`）、哈希完全一致的安全 `pickFirsts`（`SC102`）、C++ STL 运行时混用风险（`SC201` 静态 ELF 启发式）、缺失 `DT_NEEDED` 依赖库（`SC202`）以及跨库强全局符号冲突（`SC203`），延续 **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md)、**v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。原有检查器和 Action 约定保持不变。
+**v0.18.0** 新增 **[so-clash（原生 `.so` 冲突与链接风险分析器）](skills/so-clash/SKILL.md)**（`skills/so-clash/scripts/so_clash.py`），使用纯 Python 3.11+ 标准库、100% 离线只读检查 `.aar`、`.apk`、`.aab` 及原生库目录中的 `.so`，检测重复 `.so` ABI 漂移（`SC101`）、哈希完全一致的安全 `pickFirsts`（`SC102`）、C++ STL 运行时混用风险（`SC201` 静态 ELF 启发式）、缺失 `DT_NEEDED` 依赖库（`SC202`）以及跨库强全局符号冲突（`SC203`），延续 **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md)、**v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
@@ -18,7 +18,7 @@
 
 ## so-clash：原生 `.so` 冲突、安全 `pickFirsts`、STL 混用与缺失 `DT_NEEDED` 检查
 
-面向 `v0.18.0` 准备。纯 Python 3.11+ 标准库、100% 离线只读的 CLI 与 Agent Skill，内置零依赖小端 ELF64/ELF32 解析器（支持无节头 stripped ELF 的 `PT_DYNAMIC` + `DT_HASH` / `DT_GNU_HASH` 回退），可检查 `.aar`、`.apk`、`.aab` 及 `lib/<abi>/*.so` / `jni/<abi>/*.so` 目录。
+自 `v0.18.0` 起包含。纯 Python 3.11+ 标准库、100% 离线只读的 CLI 与 Agent Skill，内置零依赖小端 ELF64/ELF32 解析器（支持无节头 stripped ELF 的 `PT_DYNAMIC` + `DT_HASH` / `DT_GNU_HASH` 回退），可检查 `.aar`、`.apk`、`.aab` 及 `lib/<abi>/*.so` / `jni/<abi>/*.so` 目录。
 
 ![so-clash 15 秒离线演示：前后对比检出不匹配的 libc++_shared.so（SC101）和缺失的 DT_NEEDED libhelper.so（SC202），修复后验证可安全使用 pickFirsts（SC102）](docs/assets/so-clash-demo.gif)
 

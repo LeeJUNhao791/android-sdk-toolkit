@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.18.0] - Unreleased
+## [0.18.0] - 2026-12-21
 
 - Add **so-clash** (`skills/so-clash/scripts/so_clash.py` and `skills/so-clash/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline, strictly read-only **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab` archives and native library directories (`lib/<abi>/*.so` / `jni/<abi>/*.so`).
 - Implement a zero-dependency little-endian ELF64/ELF32 parser extracting `e_machine`/ABI, `PT_DYNAMIC` (`DT_NEEDED`, `DT_SONAME`), `.dynstr`, and `.dynsym` exported/undefined symbols (with stripped-ELF fallback via `DT_HASH` and `DT_GNU_HASH`), plus per-library SHA-256 hashes.
