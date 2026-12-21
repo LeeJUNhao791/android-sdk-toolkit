@@ -1,0 +1,35 @@
+=== so-clash offline demo (synthetic ELF64 arm64-v8a AAR pairs) ===
+
+[1/2] BEFORE: so_clash.py so-clash-sdk-a.aar so-clash-sdk-b.aar --format text  (exit=1, 488.8 ms)
+      so-clash [CLASH] exit=1 inputs=2 abis=arm64-v8a libs=4 blocking=2 safe_pf=0
+        rules: SC101=1 SC102=0 SC201=0 SC202=1 SC203=0
+        [FAIL] SC101 (arm64-v8a): Duplicate libc++_shared.so (arm64-v8a) has mismatched content/ABI drift
+               libc++_shared.so appears in 2 sources for arm64-v8a with 2 distinct SHA-256 hashes.
+        [FAIL] SC202 (arm64-v8a): Missing DT_NEEDED dependency libhelper.so for libsdk_a.so (arm64-v8a)
+               so-clash-sdk-a.aar (libsdk_a.so) declares DT_NEEDED 'libhelper.so' on arm64-v8a, which is neither packaged in the inspected inputs nor in the Android NDK/system public library allowlist.
+
+[2/2] AFTER:  so_clash.py so-clash-sdk-a-fixed.aar so-clash-sdk-b-fixed.aar --format markdown  (exit=0, 502.9 ms)
+      | # so-clash Native Library Report [CLEAN]
+      | 
+      | - Inputs: 2 | Sources: 2 | ABIs: arm64-v8a | .so entries: 5
+      | - Findings: 1 (blocking: 0, safe pickFirsts: 1) | SC101=0 SC102=1 SC201=0 SC202=0 SC203=0
+      | 
+      | ## Findings
+      | 1. **[SC102] (INFO, info)** Safe duplicate libc++_shared.so (arm64-v8a) with identical SHA-256
+      |    - libc++_shared.so appears in 2 sources for arm64-v8a with identical SHA-256 (505f890e0f02...).
+      |    - Action: Identical bytes across all inputs: packaging.jniLibs.pickFirsts is provably safe for lib/arm64-v8a/libc++_shared.so.
+      | 
+      | ## Provably Safe `pickFirsts` (identical SHA-256)
+      | ```kotlin
+      | android {
+      |     packaging {
+      |         jniLibs {
+      |             pickFirsts += "lib/arm64-v8a/libc++_shared.so"
+      |         }
+      |     }
+      | }
+      | ```
+      | 
+      | - Boundaries: static ELF/archive analysis only; no code executed, no network, no inputs modified, host paths redacted. STL mixing (SC201) is a static symbol heuristic; validate dynamic linking on target Android devices.
+
+Total offline CLI time: 991.7 ms (zero committed binaries, zero network, zero edits)

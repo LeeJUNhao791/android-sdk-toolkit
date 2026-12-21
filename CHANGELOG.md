@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0] - Unreleased
+
+- Add **so-clash** (`skills/so-clash/scripts/so_clash.py` and `skills/so-clash/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline, strictly read-only **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab` archives and native library directories (`lib/<abi>/*.so` / `jni/<abi>/*.so`).
+- Implement a zero-dependency little-endian ELF64/ELF32 parser extracting `e_machine`/ABI, `PT_DYNAMIC` (`DT_NEEDED`, `DT_SONAME`), `.dynstr`, and `.dynsym` exported/undefined symbols (with stripped-ELF fallback via `DT_HASH` and `DT_GNU_HASH`), plus per-library SHA-256 hashes.
+- Add deterministic native packaging and dynamic-linking rules: `SC101` (duplicate `.so` content/ABI drift with exported symbol and `DT_SONAME` diffs, explicitly warning against blind `pickFirsts`), `SC102` (identical-SHA-256 duplicate `.so` with provably safe `packaging.jniLibs.pickFirsts` Kotlin DSL snippet), `SC201` (C++ STL runtime mixing heuristic detecting `libc++_shared.so` alongside statically embedded STL symbols or legacy shared runtimes), `SC202` (missing `DT_NEEDED` native library outside the Android NDK/system public allowlist or `--allow-needed`), and `SC203` (cross-library duplicate non-weak global `STT_FUNC`/`STT_OBJECT` symbol collisions excluding per-library boilerplate such as `JNI_OnLoad`).
+- Enforce fail-closed ZIP guards (zip-slip, duplicate archive entries, encrypted members, unsupported compression, symlinks/reparse points, oversized entries, and high-compression zip-bombs), automatic host-path redaction (`<USER_HOME>`), create-only `--out`, UTF-8 stdout/stderr across Windows locales, and the three-state exit contract (`0` `clean`, `1` `clash`, `2` `unable`).
+- Include a deterministic pure-Python synthetic ELF/AAR fixture builder (`skills/so-clash/examples/build_fixtures.py`), offline before/after demo (`skills/so-clash/examples/run_demo.py`), captured transcript (`docs/assets/so-clash-demo-transcript.txt`), and 15-second demo GIF (`docs/assets/so-clash-demo.gif`) with zero committed binary fixtures. Existing checker and Action contracts remain unchanged.
+
 ## [0.17.0] - 2026-12-16
 
 - Add **Ghost-16K** (`skills/ghost-16k/scripts/ghost_16k.py` and `skills/ghost-16k/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline, strictly read-only **16 KB Ghost-Dependency Attributor** that inspects `.apk`/`.aab` archives (or `check_apk.py` `--page-size-report` JSON) for 64-bit native libraries failing 16 KB ELF `PT_LOAD` or uncompressed APK ZIP alignment.
@@ -57,6 +65,7 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
+[0.18.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.0...v0.15.1

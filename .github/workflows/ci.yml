@@ -36,6 +36,10 @@ jobs:
         run: |
           python -B -m unittest discover -s skills/ghost-16k/tests -v
           python -B skills/ghost-16k/examples/run_demo.py > /dev/null
+      - name: Run so-clash offline demo smoke check
+        shell: bash
+        run: |
+          python -B skills/so-clash/examples/run_demo.py > /dev/null
 
   handoff:
     name: Gradle handoff regressions

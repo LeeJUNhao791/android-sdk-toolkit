@@ -8,11 +8,35 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.17.0** introduces **[Ghost-16K](skills/ghost-16k/SKILL.md)** (`skills/ghost-16k/scripts/ghost_16k.py`), a pure Python 3.11+ standard-library, 100% offline **16 KB Ghost-Dependency Attributor** that inspects an APK/AAB (or `check_apk.py` JSON report) for unaligned 4 KB 64-bit `.so` files, attributes each `.so` to its owning Maven AAR in local Gradle caches (`--gradle-cache` / `--aar-dir`), reconstructs full transitive dependency chains from `./gradlew :app:dependencies` or `gradle.lockfile`, correlates root declarations to exact `file:line` hits in `gradle/libs.versions.toml` and `build.gradle(.kts)`, and runs a **Local Cache Upgrade Radar** to detect verified 16 KB aligned upgrades already present in the local cache (building on **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)). Existing checker and Action contracts remain unchanged.
+**v0.18.0** (unreleased) introduces **[so-clash](skills/so-clash/SKILL.md)** (`skills/so-clash/scripts/so_clash.py`), a pure Python 3.11+ standard-library, 100% offline **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab`, and native library directories that detects mismatched duplicate `.so` ABI drift (`SC101`), provably safe identical-SHA-256 `pickFirsts` (`SC102`), C++ STL runtime mixing risk (`SC201` static ELF heuristic), missing `DT_NEEDED` libraries (`SC202`), and cross-library strong global symbol collisions (`SC203`), building on **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md), **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md), and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
 Actual output visualization from a real MediaPipe debug APK, captured on 2026-11-26. Static alignment checks; installation and JNI execution require separate tests. [Reproduce the run and check the input hash](docs/assets/demo.md).
+
+## so-clash: Catch native `.so` clashes, unsafe `pickFirsts`, STL mixing & missing `DT_NEEDED`
+
+Prepared for `v0.18.0`. A pure Python 3.11+ standard-library, 100% offline, strictly read-only CLI and Agent Skill that inspects `.aar`, `.apk`, `.aab` archives or `lib/<abi>/*.so` / `jni/<abi>/*.so` directories using a zero-dependency little-endian ELF64/ELF32 parser (including stripped-ELF `PT_DYNAMIC` + `DT_HASH` / `DT_GNU_HASH` fallback).
+
+![so-clash 15-second offline demo: before/after check catches mismatched libc++_shared.so (SC101) and missing DT_NEEDED libhelper.so (SC202), then passes with provably safe pickFirsts (SC102)](docs/assets/so-clash-demo.gif)
+
+Offline terminal visualization rendered from actual `skills/so-clash/scripts/so_clash.py` execution against tiny synthetic ELF64 `arm64-v8a` `.so`/`.aar` fixtures generated dynamically in a temporary directory (zero committed binaries, zero network calls, zero native code executed). Inspect the [captured offline transcript](docs/assets/so-clash-demo-transcript.txt) or reproduce locally with `python -B skills/so-clash/examples/run_demo.py`.
+
+```sh
+python -B skills/so-clash/examples/run_demo.py
+python -B skills/so-clash/examples/build_fixtures.py build/so-clash-fixtures
+python -I -B skills/so-clash/scripts/so_clash.py sdk-a.aar sdk-b.aar
+python -I -B skills/so-clash/scripts/so_clash.py app-release.apk --abi arm64-v8a --format markdown
+```
+
+- **`SC101` (high, blocking)**: Duplicate `(<abi>, <name>.so)` with **different** SHA-256 hashes. Reports exported symbol diffs (`missing_from_a`, `missing_from_b`), `DT_SONAME` drift, and `DT_NEEDED` diffs — explicitly warns **never** to apply `pickFirsts` blindly.
+- **`SC102` (info, non-blocking)**: Duplicate `(<abi>, <name>.so)` with **identical** SHA-256 hashes across inputs, emitting a provably safe `packaging.jniLibs.pickFirsts` Kotlin DSL snippet.
+- **`SC201` (high, blocking, static ELF heuristic)**: C++ STL runtime mixing risk when `libc++_shared.so` coexists in the same ABI with another `.so` exporting libc++/STL runtime symbols without `DT_NEEDED: libc++_shared.so` (or with legacy shared runtimes such as `libgnustl_shared.so`). Hidden-visibility builds (`-Wl,--exclude-libs,ALL`) can omit STL symbols from `.dynsym`, so absence of `SC201` does not prove a single C++ runtime.
+- **`SC202` (high, blocking)**: Missing `DT_NEEDED` native library neither packaged for that ABI nor in the Android NDK/system public allowlist (or `--allow-needed`).
+- **`SC203` (high, blocking)**: Cross-library duplicate non-weak global (`STB_GLOBAL`) `STT_FUNC`/`STT_OBJECT` symbol collisions across distinct `.so` basenames in the same ABI (excluding per-library boilerplate such as `JNI_OnLoad`, `JNI_OnUnload`, `_init`, `_fini`, and `_end`).
+- **Safety guards & three-state exit contract**: Fail-closed ZIP validation (zip-slip, duplicate members, encryption, unsupported compression, symlinks/reparse points, oversized entries, and zip-bombs), automatic host-path redaction (`<USER_HOME>`), create-only `--out`, UTF-8 stdout/stderr. Exit `0` = `clean`, `1` = `clash`, `2` = `unable`. Static analysis only; validate runtime linking on target Android devices. See [`skills/so-clash/SKILL.md`](skills/so-clash/SKILL.md).
+
+Run the so-clash tests with `python -B -m unittest discover -s skills/so-clash/tests -v`.
 
 ## Ghost-16K: Attribute unaligned 4 KB `.so` ghost dependencies & find local 16 KB upgrades
 

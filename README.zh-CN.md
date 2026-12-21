@@ -10,11 +10,35 @@
 
 用于交付和集成 Android SDK 的命令行工具。可以压缩 Gradle/NDK/KSP/logcat 失败日志、检查 APK 的 16 KB 对齐、从已解析的 AAR 中追溯出问题的原生库、验证 AAR 交付约定、诊断 JNI 加载问题，以及在本地验证 SDK 发布交付。所有脚本均可直接作为 [Agent Skills](skills) 使用。
 
-**v0.17.0** 新增 **[Ghost-16K（16 KB 幽灵依赖归因器）](skills/ghost-16k/SKILL.md)**（`skills/ghost-16k/scripts/ghost_16k.py`），使用纯 Python 3.11+ 标准库、100% 离线只读检查 APK/AAB（或 `check_apk.py` JSON 报告）中未满足 16 KB 对齐的 64 位 `.so`，在本地 Gradle 缓存（`--gradle-cache` / `--aar-dir`）中精确定位归属 AAR，结合 `./gradlew :app:dependencies` 或 `gradle.lockfile` 还原完整传递依赖链，关联定位 `gradle/libs.versions.toml` 与 `build.gradle(.kts)` 的精确 `file:line` 声明，并通过**本地缓存升级雷达**检测本地缓存中是否已存在全量 16 KB 对齐的更高版本（延续 **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)）。原有检查器和 Action 约定保持不变。
+**v0.18.0**（未发布）新增 **[so-clash（原生 `.so` 冲突与链接风险分析器）](skills/so-clash/SKILL.md)**（`skills/so-clash/scripts/so_clash.py`），使用纯 Python 3.11+ 标准库、100% 离线只读检查 `.aar`、`.apk`、`.aab` 及原生库目录中的 `.so`，检测重复 `.so` ABI 漂移（`SC101`）、哈希完全一致的安全 `pickFirsts`（`SC102`）、C++ STL 运行时混用风险（`SC201` 静态 ELF 启发式）、缺失 `DT_NEEDED` 依赖库（`SC202`）以及跨库强全局符号冲突（`SC203`），延续 **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md)、**v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
 2026-11-26 对真实 MediaPipe 调试 APK 执行后，将实际输出制作成静态可视化。安装和 JNI 运行需单独验证。[复现命令与输入哈希](docs/assets/demo.md)。
+
+## so-clash：原生 `.so` 冲突、安全 `pickFirsts`、STL 混用与缺失 `DT_NEEDED` 检查
+
+面向 `v0.18.0` 准备。纯 Python 3.11+ 标准库、100% 离线只读的 CLI 与 Agent Skill，内置零依赖小端 ELF64/ELF32 解析器（支持无节头 stripped ELF 的 `PT_DYNAMIC` + `DT_HASH` / `DT_GNU_HASH` 回退），可检查 `.aar`、`.apk`、`.aab` 及 `lib/<abi>/*.so` / `jni/<abi>/*.so` 目录。
+
+![so-clash 15 秒离线演示：前后对比检出不匹配的 libc++_shared.so（SC101）和缺失的 DT_NEEDED libhelper.so（SC202），修复后验证可安全使用 pickFirsts（SC102）](docs/assets/so-clash-demo.gif)
+
+离线终端可视化由真实 `skills/so-clash/scripts/so_clash.py` 对临时目录中动态生成的微型合成 ELF64 `arm64-v8a` `.so`/`.aar` 执行渲染生成（零二进制提交、零网络访问、不执行原生代码）。可查看[完整离线采集输出](docs/assets/so-clash-demo-transcript.txt)，或本地运行 `python -B skills/so-clash/examples/run_demo.py` 复现。
+
+```sh
+python -B skills/so-clash/examples/run_demo.py
+python -B skills/so-clash/examples/build_fixtures.py build/so-clash-fixtures
+python -I -B skills/so-clash/scripts/so_clash.py sdk-a.aar sdk-b.aar
+python -I -B skills/so-clash/scripts/so_clash.py app-release.apk --abi arm64-v8a --format markdown
+```
+
+- **`SC101`（high，阻塞）**：同 ABI 同名 `.so` 出现**不同** SHA-256，输出导出符号差异（`missing_from_a`、`missing_from_b`）、`DT_SONAME` 与 `DT_NEEDED` 差异，并明确警告**不要盲目添加 `pickFirsts`**。
+- **`SC102`（info，非阻塞）**：同 ABI 同名 `.so` 在所有输入中 SHA-256 **完全一致**，输出可证明安全的 `packaging.jniLibs.pickFirsts` Kotlin DSL 片段。
+- **`SC201`（high，阻塞，静态 ELF 启发式）**：同一 ABI 同时出现 `libc++_shared.so` 与未声明 `DT_NEEDED: libc++_shared.so` 却导出 libc++/STL 符号的 `.so`（或与 `libgnustl_shared.so` 等旧版共享运行时共存）。使用 `-Wl,--exclude-libs,ALL` 隐藏符号的静态 STL 库可能不出现在 `.dynsym` 中，未报 `SC201` 不代表一定只有单一 C++ 运行时。
+- **`SC202`（high，阻塞）**：`DT_NEEDED` 依赖库既未随目标 ABI 打包，也不在 Android NDK/系统公开白名单（或 `--allow-needed`）中，存在运行时 `UnsatisfiedLinkError` 风险。
+- **`SC203`（high，阻塞）**：同一 ABI 下两个**不同**库名导出相同的非弱全局（`STB_GLOBAL`）`STT_FUNC`/`STT_OBJECT` 默认可见符号（已排除 `JNI_OnLoad`、`JNI_OnUnload`、`_init`、`_fini`、`_end` 等常规符号）。
+- **安全边界与三态退出约定**：fail-closed ZIP 校验（拦截 zip-slip、重复成员、加密条目、不支持压缩、符号链接/重解析点、超大条目与 zip-bomb），宿主路径自动脱敏（`<USER_HOME>`），仅新建模式 `--out`，Windows 下强制 UTF-8 标准输出/错误。退出码 `0` = `clean`、`1` = `clash`、`2` = `unable`。仅静态分析，动态链接仍需在目标 Android 设备验证。详见 [`skills/so-clash/SKILL.md`](skills/so-clash/SKILL.md)。
+
+运行 so-clash 单元测试：`python -B -m unittest discover -s skills/so-clash/tests -v`。
 
 ## Ghost-16K：16 KB 未对齐 `.so` 幽灵依赖归因与本地缓存升级雷达
 
@@ -448,6 +472,8 @@ adb shell getconf PAGE_SIZE
 无需 Android SDK 即可在仓库根目录离线运行各 Skill 单元测试：
 
 ```sh
+python -B -m unittest discover -s skills/so-clash/tests -v
+python -B -m unittest discover -s skills/ghost-16k/tests -v
 python -B -m unittest discover -s skills/gradle-lens/tests -v
 python -B -m unittest discover -s skills/aar-delivery-check/tests -v
 python -B -m unittest discover -s skills/android-jni-doctor/tests -v
