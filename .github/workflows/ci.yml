@@ -40,6 +40,11 @@ jobs:
         shell: bash
         run: |
           python -B skills/so-clash/examples/run_demo.py > /dev/null
+      - name: Run kmp-16k tests and offline demo smoke check
+        shell: bash
+        run: |
+          python -B -m unittest discover -s skills/kmp-16k/tests -v
+          python -B skills/kmp-16k/examples/run_demo.py > /dev/null
 
   handoff:
     name: Gradle handoff regressions

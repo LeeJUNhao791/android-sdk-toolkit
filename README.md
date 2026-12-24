@@ -8,11 +8,38 @@
 
 Small command-line tools and Agent Skills for delivering and integrating Android SDKs.
 
-**v0.18.0** introduces **[so-clash](skills/so-clash/SKILL.md)** (`skills/so-clash/scripts/so_clash.py`), a pure Python 3.11+ standard-library, 100% offline **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab`, and native library directories that detects mismatched duplicate `.so` ABI drift (`SC101`), provably safe identical-SHA-256 `pickFirsts` (`SC102`), C++ STL runtime mixing risk (`SC201` static ELF heuristic), missing `DT_NEEDED` libraries (`SC202`), and cross-library strong global symbol collisions (`SC203`), building on **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md), **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md), and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
+**v0.19.0** introduces **[kmp-16k](skills/kmp-16k/SKILL.md)** (`skills/kmp-16k/scripts/kmp_16k.py`), a pure Python 3.11+ standard-library, zero-dependency, 100% offline **AGP 9.0 + Kotlin Multiplatform + `.aab` `BundleConfig.pb` 16 KB Delivery Gate** that catches AGP 9.0/KMP plugin conflicts (`KM101`), `android.enableLegacyVariantApi=true` escape-hatch debt (`KM102`), AGP 9.x / Kotlin / NDK version mismatches (`KM103`), `cinterop` / CMake / Gradle 16 KB linker gaps (`KM201`), 64-bit ELF `PT_LOAD < 16384` (`KM202`), binary protobuf `BundleConfig.pb` compression/alignment errors (`KM301`), compressed or unaligned `.aab` `.so` entries (`KM302`), and `packaging.jniLibs.useLegacyPackaging = true` (`KM303`), building on **v0.18.0** [so-clash](skills/so-clash/SKILL.md), **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md), **v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md), and **v0.15.0** [C/C++ source advisories](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision). Existing checker and Action contracts remain unchanged.
 
 ![Actual MediaPipe APK check: 8 ELF and 16 ZIP checks pass; JSON and bilingual Markdown generated](docs/assets/toolkit-demo.png)
 
 Actual output visualization from a real MediaPipe debug APK, captured on 2026-11-26. Static alignment checks; installation and JNI execution require separate tests. [Reproduce the run and check the input hash](docs/assets/demo.md).
+
+## kmp-16k: AGP 9.0 + Kotlin Multiplatform + `.aab` `BundleConfig.pb` 16 KB Delivery Gate
+
+Included starting with `v0.19.0`. A pure Python 3.11+ standard-library, zero-dependency, 100% offline, strictly read-only CLI and Agent Skill with a built-in **Protobuf binary wire-format decoder** (`BundleConfig.pb`) and little-endian **ELF64 parser** (`PT_LOAD` 16 KB alignment).
+
+![kmp-16k 15-second offline demo: before/after delivery gate catches KM101-KM303 across AGP 9.0 KMP plugins, cinterop linkerOpts, ELF64 p_align=4096, and BundleConfig.pb PAGE_ALIGNMENT_4K, then passes cleanly with PAGE_ALIGNMENT_16K and ZIP_STORED offset 16384](docs/assets/kmp-16k-demo.gif)
+
+Offline terminal visualization rendered from actual `skills/kmp-16k/scripts/kmp_16k.py` execution against synthetic AGP 9.0 + KMP projects and `.aab` bundles (containing real binary protobuf `BundleConfig.pb` and synthetic ELF64 `arm64-v8a` `.so` files) generated dynamically in a temporary directory (zero committed binaries, zero network calls, zero Gradle/native execution). Inspect the [captured offline transcript](docs/assets/kmp-16k-demo-transcript.txt) or reproduce locally with `python -B skills/kmp-16k/examples/run_demo.py`.
+
+```sh
+python -B skills/kmp-16k/examples/run_demo.py
+python -B skills/kmp-16k/examples/build_fixtures.py build/kmp-16k-fixtures
+python -I -B skills/kmp-16k/scripts/kmp_16k.py /path/to/kmp-project --aab app-release.aab --format markdown
+python -I -B skills/kmp-16k/scripts/kmp_16k.py --aab app-release.aab --format html --out /path/to/new-report-dir
+```
+
+- **`KM101` (high, blocking)**: Detects modules co-applying `org.jetbrains.kotlin.multiplatform` (direct or via `libs.versions.toml` alias) with `com.android.application` or `com.android.library` (ignoring root `apply false`), recommending extracting the Android app entry point and migrating to `com.android.kotlin.multiplatform.library`.
+- **`KM102` (medium, blocking)**: Detects temporary AGP 9.0 escape-hatch debt (`android.enableLegacyVariantApi=true` or `android.newDsl=false`) in `gradle.properties`.
+- **`KM103` (high, blocking)**: Detects incompatible version pairings in `libs.versions.toml` / `build.gradle(.kts)` (AGP `9.x` paired with Kotlin `< 2.1` or NDK `< 27`).
+- **`KM201` (high, blocking)**: Inspects KMP `cinterop` `.def` (`linkerOpts`), `CMakeLists.txt`, and `build.gradle(.kts)` native blocks for missing `-Wl,-z,max-page-size=16384`, explicit 4096-byte page overrides, or NDK `< r27` pinning.
+- **`KM202` (high, blocking)**: Pure-stdlib ELF64 parser checks 64-bit `arm64-v8a` / `x86_64` `.so` files (in scanned project directories, `--aar`, `--so-dir`, or `--aab`) for `PT_LOAD` `p_align < 16384` or offset/vaddr congruence failures.
+- **`KM301` (high, blocking)**: Pure-stdlib Protobuf binary wire-format decoder parses `BundleConfig.pb` inside `--aab` and flags `uncompress_native_libraries.enabled == false` or `alignment` set to `PAGE_ALIGNMENT_4K` / missing `PAGE_ALIGNMENT_16K` when 64-bit `.so` files are present.
+- **`KM302` (high, blocking)**: Flags 64-bit `.so` entries inside `--aab` stored with `ZIP_DEFLATED` instead of `ZIP_STORED` or failing 16 KB ZIP local data-offset alignment (`offset % 16384 != 0`).
+- **`KM303` (high, blocking)**: Flags `packaging.jniLibs.useLegacyPackaging = true` in `build.gradle(.kts)` (without false-triggering on `dex.useLegacyPackaging`).
+- **Safety, reports & three-state exit contract**: `--format text|json|markdown|html`, create-only `--out <new-dir>` writing `report.json`, `report.md`, and zero-script CSP-hardened `report.html` (existing target exits `2` with `E_OUTPUT_EXISTS`), fail-closed ZIP/symlink guards, automatic `<USER_HOME>` and `<REDACTED_SECRET>` redaction. Exit `0` = `clean`, `1` = `blocked`, `2` = `unable`. Static analysis only; verify Play-generated split APKs and runtime loading on 16 KB Android devices. See [`skills/kmp-16k/SKILL.md`](skills/kmp-16k/SKILL.md).
+
+Run the kmp-16k tests with `python -B -m unittest discover -s skills/kmp-16k/tests -v`.
 
 ## so-clash: Catch native `.so` clashes, unsafe `pickFirsts`, STL mixing & missing `DT_NEEDED`
 

@@ -1,0 +1,46 @@
+=== kmp-16k offline demo (synthetic AGP 9.0 + KMP + BundleConfig.pb .aab) ===
+
+[1/2] BEFORE: kmp_16k.py kmp-app-before --aab kmp-app-before.aab --format text  (exit=1, 461.5 ms)
+      kmp-16k [BLOCKED] exit=1 configs=6 elf64=1 blocking=12 (agp=9.0.0 kotlin=2.0.21 ndk=26.3.11579264)
+        rules: KM101=1 KM102=1 KM103=3 KM201=3 KM202=1 KM301=1 KM302=1 KM303=1
+        BundleConfig.pb: bundletool=1.17.2 uncompress_native=false alignment=PAGE_ALIGNMENT_4K
+        [FAIL] KM101 (shared/build.gradle.kts:2): AGP 9.0 + KMP plugin conflict in shared/build.gradle.kts
+               shared/build.gradle.kts co-applies org.jetbrains.kotlin.multiplatform (alias(libs.plugins.kotlin.multiplatform)) with com.android.application (alias(libs.plugins.android.application)) (detected AGP 9.0.0).
+        [FAIL] KM102 (gradle.properties:3): AGP 9.0 escape-hatch debt: android.enableLegacyVariantApi=true
+               gradle.properties:3 enables temporary AGP 9.0 compatibility flag 'android.enableLegacyVariantApi=true', scheduled for removal in AGP 10.0.
+        [FAIL] KM103 (gradle/libs.versions.toml:3): Incompatible version pairing: AGP 9.0.0 with Kotlin 2.0.21
+               AGP 9.0.0 (gradle/libs.versions.toml:2) is paired with Kotlin 2.0.21 (gradle/libs.versions.toml:3), which is below the Kotlin >= 2.1 minimum required for AGP 9.0 + KMP.
+        [FAIL] KM103 (gradle/libs.versions.toml:4): Incompatible version pairing: AGP 9.0.0 with NDK 26.3.11579264
+               AGP 9.0.0 (gradle/libs.versions.toml:2) is paired with NDK 26.3.11579264 (gradle/libs.versions.toml:4), which is below NDK r27 (27.0+) required for 16 KB ELF page alignment.
+        [FAIL] KM103 (shared/build.gradle.kts:20): Incompatible version pairing: AGP 9.0.0 with NDK 26.3.11579264
+               AGP 9.0.0 (gradle/libs.versions.toml:2) is paired with NDK 26.3.11579264 (shared/build.gradle.kts:20), which is below NDK r27 (27.0+) required for 16 KB ELF page alignment.
+        [FAIL] KM201 (shared/build.gradle.kts:20): NDK < r27 pinned in shared/build.gradle.kts (26.3.11579264)
+               shared/build.gradle.kts:20 pins ndkVersion '26.3.11579264' (< r27), which lacks official 16 KB ELF page-size support.
+        [FAIL] KM201 (shared/build.gradle.kts:8): KMP androidNative target missing 16 KB linkerOpts in shared/build.gradle.kts
+               shared/build.gradle.kts:8 defines androidNativeArm64/X64 sharedLib/cinterops without -Wl,-z,max-page-size=16384.
+        [FAIL] KM201 (shared/src/nativeInterop/cinterop/crypto.def:3): Missing 16 KB linkerOpts in KMP cinterop shared/src/nativeInterop/cinterop/crypto.def
+               shared/src/nativeInterop/cinterop/crypto.def:3 configures native cinterop without -Wl,-z,max-page-size=16384 (and no 16 KB flag was found in the module Gradle build script).
+        [FAIL] KM202 (kmp-app-before.aab:base/lib/arm64-v8a/libkmpcrypto.so): 64-bit ELF PT_LOAD alignment < 16 KB: libkmpcrypto.so (arm64-v8a)
+               kmp-app-before.aab:base/lib/arm64-v8a/libkmpcrypto.so (arm64-v8a) has minimum PT_LOAD p_align=4096 (< 16384) across 1 segment(s).
+        [FAIL] KM301 (kmp-app-before.aab:BundleConfig.pb): BundleConfig.pb in kmp-app-before.aab fails 16 KB uncompressed delivery config
+               kmp-app-before.aab:BundleConfig.pb has uncompress_native_libraries.enabled is false (compressed native libraries); page_alignment is explicitly PAGE_ALIGNMENT_4K.
+        [FAIL] KM302 (kmp-app-before.aab:base/lib/arm64-v8a/libkmpcrypto.so): Compressed 64-bit .so (arm64-v8a) inside kmp-app-before.aab: base/lib/arm64-v8a/libkmpcrypto.so
+               base/lib/arm64-v8a/libkmpcrypto.so is stored with ZIP_DEFLATED instead of uncompressed ZIP_STORED required for direct 16 KB mmap loading.
+        [FAIL] KM303 (shared/build.gradle.kts:23): Legacy compressed jniLibs packaging enabled in shared/build.gradle.kts
+               shared/build.gradle.kts:23 sets jniLibs.useLegacyPackaging = true, forcing compressed .so extraction instead of uncompressed 16 KB mmap delivery.
+
+[2/2] AFTER:  kmp_16k.py kmp-app-after --aab kmp-app-after.aab --format markdown --out gate-report  (exit=0, 535.1 ms)
+      | # kmp-16k AGP 9.0 + KMP + 16 KB Delivery Gate [CLEAN]
+      | 
+      | - Status: **CLEAN** (exit `0`) | Config files: **7** | 64-bit `.so` checked: **1** | Blocking findings: **0**
+      | - Versions: AGP=`9.0.0` | Kotlin=`2.1.20` | NDK=`28.2.13676358`
+      | - Rules: `KM101=0` `KM102=0` `KM103=0` `KM201=0` `KM202=0` `KM301=0` `KM302=0` `KM303=0`
+      | 
+      | ## Decoded `BundleConfig.pb` (Pure-Stdlib Protobuf Wire Decoder)
+      | - `bundletool.version`: `1.18.0` | `type`: `REGULAR` | `uncompress_native_libraries.enabled`: `true` | `alignment`: `PAGE_ALIGNMENT_16K`
+      | 
+      | No blocking AGP 9.0 / KMP plugin conflicts, 16 KB linker/ELF failures, or `BundleConfig.pb` packaging issues detected.
+      | 
+      | - Boundaries: static offline analysis only; zero third-party deps, zero Gradle/native execution, zero network calls, zero input mutations, host paths (`<USER_HOME>`) and secrets (`<REDACTED_SECRET>`) redacted. Validate runtime loading on 16 KB Android devices.
+
+Total offline CLI time: 996.6 ms (zero committed binaries, zero network, zero edits)

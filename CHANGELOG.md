@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.19.0] - 2026-12-24
+
+- Add **kmp-16k** (`skills/kmp-16k/scripts/kmp_16k.py` and `skills/kmp-16k/SKILL.md`), a pure Python 3.11+ standard-library, zero-dependency, 100% offline, strictly read-only **AGP 9.0 + Kotlin Multiplatform + `.aab` `BundleConfig.pb` 16 KB Delivery Gate**.
+- Implement **AGP 9.0 + KMP Plugin & Escape-Hatch Gate (`KM1xx`)**: `KM101` detects modules co-applying `org.jetbrains.kotlin.multiplatform` (direct or via `libs.versions.toml` alias) with `com.android.application` or `com.android.library` (ignoring root `apply false` declarations) and recommends migrating to `com.android.kotlin.multiplatform.library`; `KM102` flags temporary AGP 9.0 escape-hatch debt (`android.enableLegacyVariantApi=true`, `android.newDsl=false`) in `gradle.properties`; `KM103` flags incompatible version pairings (AGP `9.x` with Kotlin `< 2.1` or NDK `< 27`).
+- Implement **KMP Native / `cinterop` 16 KB Linker & ELF Gate (`KM2xx`)**: `KM201` inspects KMP `cinterop` `.def` (`linkerOpts`), `CMakeLists.txt`, and `build.gradle(.kts)` native blocks for missing `-Wl,-z,max-page-size=16384`, explicit 4096-byte page overrides, or NDK `< r27` pinning; `KM202` runs a zero-dependency little-endian ELF64 parser across `arm64-v8a` / `x86_64` `.so` files in scanned project directories, `--aar`, `--so-dir`, or `--aab` to flag `PT_LOAD` `p_align < 16384` or offset/vaddr congruence violations.
+- Implement **`.aab` `BundleConfig.pb` & `jniLibs` Packaging Gate (`KM3xx`)** with a pure-stdlib **Protobuf binary wire-format decoder** (varint, fixed32/64, length-delimited submessage merging, unknown-field resilience, strict bounds): `KM301` flags `BundleConfig.pb` when `uncompress_native_libraries.enabled == false` or `alignment` is `PAGE_ALIGNMENT_4K` / missing `PAGE_ALIGNMENT_16K` with 64-bit `.so` present; `KM302` flags 64-bit `.so` members inside `.aab` stored `ZIP_DEFLATED` or at non-16 KB ZIP offsets; `KM303` flags `packaging.jniLibs.useLegacyPackaging = true` in `build.gradle(.kts)` (without false-triggering on `dex.useLegacyPackaging`).
+- Enforce three-state exit codes (`0` `clean`, `1` `blocked`, `2` `unable` / `E_OUTPUT_EXISTS`), `--format text|json|markdown|html`, create-only `--out <new-dir>` writing `report.json`, `report.md`, and zero-script CSP-hardened `report.html`, fail-closed ZIP/symlink guards, and automatic `<USER_HOME>` + `<REDACTED_SECRET>` redaction.
+- Include deterministic pure-Python synthetic KMP + protobuf `BundleConfig.pb` + ELF64 `.aab` fixture builder (`skills/kmp-16k/examples/build_fixtures.py`), offline before/after demo (`skills/kmp-16k/examples/run_demo.py`), captured transcript (`docs/assets/kmp-16k-demo-transcript.txt`), and 15-second terminal GIF (`docs/assets/kmp-16k-demo.gif`) with zero committed binary fixtures. Existing checker and Action contracts remain unchanged.
+
 ## [0.18.0] - 2026-12-21
 
 - Add **so-clash** (`skills/so-clash/scripts/so_clash.py` and `skills/so-clash/SKILL.md`), a pure Python 3.11+ standard-library, 100% offline, strictly read-only **Native `.so` Clash & Link-Risk Analyzer** for `.aar`, `.apk`, `.aab` archives and native library directories (`lib/<abi>/*.so` / `jni/<abi>/*.so`).
@@ -65,6 +74,7 @@ These are static APK alignment reports. They do not establish Google Play accept
 
 See [GitHub Releases](https://github.com/LeeJUNhao791/android-sdk-toolkit/releases) for earlier versions.
 
+[0.19.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/LeeJUNhao791/android-sdk-toolkit/compare/v0.15.1...v0.16.0

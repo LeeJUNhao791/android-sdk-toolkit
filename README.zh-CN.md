@@ -10,11 +10,38 @@
 
 用于交付和集成 Android SDK 的命令行工具。可以压缩 Gradle/NDK/KSP/logcat 失败日志、检查 APK 的 16 KB 对齐、从已解析的 AAR 中追溯出问题的原生库、验证 AAR 交付约定、诊断 JNI 加载问题，以及在本地验证 SDK 发布交付。所有脚本均可直接作为 [Agent Skills](skills) 使用。
 
-**v0.18.0** 新增 **[so-clash（原生 `.so` 冲突与链接风险分析器）](skills/so-clash/SKILL.md)**（`skills/so-clash/scripts/so_clash.py`），使用纯 Python 3.11+ 标准库、100% 离线只读检查 `.aar`、`.apk`、`.aab` 及原生库目录中的 `.so`，检测重复 `.so` ABI 漂移（`SC101`）、哈希完全一致的安全 `pickFirsts`（`SC102`）、C++ STL 运行时混用风险（`SC201` 静态 ELF 启发式）、缺失 `DT_NEEDED` 依赖库（`SC202`）以及跨库强全局符号冲突（`SC203`），延续 **v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md)、**v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。原有检查器和 Action 约定保持不变。
+**v0.19.0** 新增 **[kmp-16k（AGP 9.0 + KMP + `.aab` `BundleConfig.pb` 16 KB 交付门禁）](skills/kmp-16k/SKILL.md)**（`skills/kmp-16k/scripts/kmp_16k.py`），使用纯 Python 3.11+ 标准库、零第三方依赖、100% 离线只读检查 KMP/Android 工程与 `.aab`，检测 AGP 9.0 与 KMP 插件冲突（`KM101`）、`android.enableLegacyVariantApi=true` 临时逃生债（`KM102`）、AGP 9.x / Kotlin / NDK 不兼容版本组合（`KM103`）、`cinterop` / CMake / Gradle 16 KB 链接参数缺失（`KM201`）、64 位 ELF `PT_LOAD < 16384`（`KM202`），内置纯标准库二进制 Protobuf 解析器校验 `BundleConfig.pb`（`KM301`）、`.aab` 内压缩或未对齐的 `.so`（`KM302`）以及 `packaging.jniLibs.useLegacyPackaging = true`（`KM303`），延续 **v0.18.0** [so-clash](skills/so-clash/SKILL.md)、**v0.17.0** [Ghost-16K](skills/ghost-16k/SKILL.md)、**v0.16.0** [Gradle Lens](skills/gradle-lens/SKILL.md) 与 **v0.15.0** 可选 [C/C++ 源码提示](skills/android-project-check/SKILL.md#optional-source-advisory-hints-next-source-revision)。原有检查器和 Action 约定保持不变。
 
 ![MediaPipe APK 实际静态检查：8 项 ELF、16 项 ZIP 检查通过，并生成 JSON 与双语 Markdown](docs/assets/toolkit-demo.png)
 
 2026-11-26 对真实 MediaPipe 调试 APK 执行后，将实际输出制作成静态可视化。安装和 JNI 运行需单独验证。[复现命令与输入哈希](docs/assets/demo.md)。
+
+## kmp-16k：AGP 9.0 + Kotlin Multiplatform + `.aab` `BundleConfig.pb` 16 KB 交付门禁
+
+自 `v0.19.0` 起包含。纯 Python 3.11+ 标准库、零第三方依赖（无需安装 `protobuf`）、100% 离线只读的 CLI 与 Agent Skill，内置 **Protobuf 二进制线格式解析器**（解析 `.aab` 内的 `BundleConfig.pb`）与小端 **ELF64 解析器**，一次性拦截 AGP 9.0 升级冲突、KMP 原生 16 KB 链接疏漏与 App Bundle 打包回退。
+
+![kmp-16k 15 秒离线演示：前后对比检出 KM101-KM303（含 AGP 9.0 KMP 插件冲突、cinterop 链接参数、ELF64 p_align=4096 与 BundleConfig.pb PAGE_ALIGNMENT_4K），修复后验证 PAGE_ALIGNMENT_16K 与 16 KB 对齐 ZIP_STORED 通过](docs/assets/kmp-16k-demo.gif)
+
+离线终端可视化由真实 `skills/kmp-16k/scripts/kmp_16k.py` 对临时目录中动态合成的 AGP 9.0 + KMP 工程和 `.aab`（内含真实二进制 protobuf `BundleConfig.pb` 与合成 ELF64 `arm64-v8a` `.so`）执行渲染生成（仓库零二进制提交、零网络访问、不执行 Gradle 或原生代码）。可查看[完整离线采集输出](docs/assets/kmp-16k-demo-transcript.txt)，或本地运行 `python -B skills/kmp-16k/examples/run_demo.py` 复现。
+
+```sh
+python -B skills/kmp-16k/examples/run_demo.py
+python -B skills/kmp-16k/examples/build_fixtures.py build/kmp-16k-fixtures
+python -I -B skills/kmp-16k/scripts/kmp_16k.py /path/to/kmp-project --aab app-release.aab --format markdown
+python -I -B skills/kmp-16k/scripts/kmp_16k.py --aab app-release.aab --format html --out /path/to/new-report-dir
+```
+
+- **`KM101`（high，阻塞）**：检测同一模块混用 `org.jetbrains.kotlin.multiplatform`（含 `libs.versions.toml` 别名解析）与 `com.android.application` / `com.android.library`（自动忽略根工程 `apply false`），建议拆分 Android 应用入口并迁移至 `com.android.kotlin.multiplatform.library`。
+- **`KM102`（medium，阻塞）**：检测 `gradle.properties` 中的 AGP 9.0 临时逃生开关债（`android.enableLegacyVariantApi=true`、`android.newDsl=false`）。
+- **`KM103`（high，阻塞）**：检测 `libs.versions.toml` / `build.gradle(.kts)` 中的不兼容版本组合（如 AGP `9.x` 搭配 Kotlin `< 2.1` 或 NDK `< 27`）。
+- **`KM201`（high，阻塞）**：检查 KMP `cinterop` `.def`（`linkerOpts`）、`CMakeLists.txt` 及 `build.gradle(.kts)` 原生配置块是否缺失 `-Wl,-z,max-page-size=16384`、硬编码 4096 页大小假设或固定 NDK `< r27`。
+- **`KM202`（high，阻塞）**：纯标准库 ELF64 解析器扫描工程目录、`--aar`、`--so-dir` 或 `--aab` 中的 64 位 `arm64-v8a` / `x86_64` `.so`，拦截 `PT_LOAD` `p_align < 16384` 或偏移/虚拟地址不同余问题。
+- **`KM301`（high，阻塞）**：纯标准库 Protobuf 线格式解析器读取 `--aab` 内的 `BundleConfig.pb`，拦截 `uncompress_native_libraries.enabled == false`，或在包含 64 位 `.so` 时 `alignment` 显式为 `PAGE_ALIGNMENT_4K` / 缺失 `PAGE_ALIGNMENT_16K`。
+- **`KM302`（high，阻塞）**：拦截 `--aab` 内以 `ZIP_DEFLATED` 压缩存储或未按 16 KB 边界对齐（`offset % 16384 != 0`）的 64 位 `.so` 条目。
+- **`KM303`（high，阻塞）**：拦截 `build.gradle(.kts)` 中的 `packaging.jniLibs.useLegacyPackaging = true`（不误报 `dex.useLegacyPackaging`）。
+- **安全边界、报告与三态退出约定**：支持 `--format text|json|markdown|html`，仅新建模式 `--out <new-dir>` 输出 `report.json`、`report.md` 与零脚本严格 CSP 加固 `report.html`（目标已存在时返回退出码 `2` 与 `E_OUTPUT_EXISTS`）；内置 fail-closed ZIP/符号链接防护及 `<USER_HOME>`、`<REDACTED_SECRET>` 自动脱敏。退出码 `0` = `clean`、`1` = `blocked`、`2` = `unable`。仅静态分析，仍需在 16 KB Android 设备上验证最终分发 APK 的运行时加载。详见 [`skills/kmp-16k/SKILL.md`](skills/kmp-16k/SKILL.md)。
+
+运行 kmp-16k 单元测试：`python -B -m unittest discover -s skills/kmp-16k/tests -v`。
 
 ## so-clash：原生 `.so` 冲突、安全 `pickFirsts`、STL 混用与缺失 `DT_NEEDED` 检查
 
@@ -472,6 +499,7 @@ adb shell getconf PAGE_SIZE
 无需 Android SDK 即可在仓库根目录离线运行各 Skill 单元测试：
 
 ```sh
+python -B -m unittest discover -s skills/kmp-16k/tests -v
 python -B -m unittest discover -s skills/so-clash/tests -v
 python -B -m unittest discover -s skills/ghost-16k/tests -v
 python -B -m unittest discover -s skills/gradle-lens/tests -v
